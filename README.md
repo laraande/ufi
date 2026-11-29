@@ -46,6 +46,28 @@ Requires Go 1.27+.
    op run --env-file=.env.tpl -- ufi devices
    ```
 
+## Using ufi from Claude Code
+
+`skills/ufi/SKILL.md` is a Claude Code skill. It tells Claude when to use
+ufi and how, and it allows `ufi` commands without a permission prompt while
+the skill is loaded. Because ufi is read-only, this is safe. Never allow
+`op run` itself: that would let any command run with your secrets.
+
+```sh
+make install   # binary into ~/go/bin
+make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it current)
+```
+
+The skill expects a `ufi` shell alias that wraps `op run`, for example in
+`~/.zshrc`:
+
+```sh
+alias ufi='op run --env-file=$HOME/github/laraande/ufi/.env.tpl -- $HOME/go/bin/ufi'
+```
+
+Restart Claude Code after adding the alias. 1Password still asks you to
+approve the first use of the key.
+
 ## Commands
 
 | Command | What it shows |
