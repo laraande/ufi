@@ -29,6 +29,8 @@ func TestCleanPath(t *testing.T) {
 		{"sites/../../admin", "", "", false},
 		{"sites//devices", "", "", false},
 		{"sites/./x", "", "", false},
+		{"sites/%2e%2e/admin", "", "", false},
+		{"sites/a%2Fb/devices", "sites/a%2Fb/devices", "", true},
 	}
 	for _, tt := range tests {
 		got, q, err := unifi.CleanPath(tt.in)

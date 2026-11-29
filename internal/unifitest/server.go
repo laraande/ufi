@@ -129,7 +129,7 @@ func Error(w http.ResponseWriter, status int, code, msg string) {
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
-	rel, ok := strings.CutPrefix(r.URL.Path, unifi.BasePath+"/")
+	rel, ok := strings.CutPrefix(r.URL.EscapedPath(), unifi.BasePath+"/")
 	s.mu.Lock()
 	s.requests = append(s.requests, Request{Method: r.Method, Path: rel, Query: r.URL.Query()})
 	h := s.handlers[rel]

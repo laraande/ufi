@@ -118,7 +118,8 @@ func (e *APIError) Error() string {
 }
 
 // CleanPath validates a path relative to the v1 base, such as "sites" or
-// "/sites/{id}/devices?limit=5", and splits off any query string.
+// "/sites/{id}/devices?limit=5", and splits off any query string. The
+// returned path keeps its percent-encoding.
 func CleanPath(p string) (string, url.Values, error) {
 	p = strings.TrimSpace(p)
 	u, err := url.Parse(p)
@@ -128,13 +129,14 @@ func CleanPath(p string) (string, url.Values, error) {
 	if u.Scheme != "" || u.Host != "" || u.User != nil || strings.HasPrefix(p, "//") {
 		return "", nil, fmt.Errorf("%w %q: give a path relative to %s, not a URL", ErrBadPath, p, BasePath)
 	}
-	path := strings.Trim(u.Path, "/")
+	path := strings.Trim(u.EscapedPath(), "/")
 	path = strings.TrimPrefix(path, "v1/")
 	if path == "" {
 		return "", nil, fmt.Errorf("%w: empty path", ErrBadPath)
 	}
 	for _, seg := range strings.Split(path, "/") {
-		if seg == "" || seg == "." || seg == ".." {
+		dec, err := url.PathUnescape(seg)
+		if err != nil || seg == "" || dec == "." || dec == ".." {
 			return "", nil, fmt.Errorf("%w %q: empty, '.' or '..' segment", ErrBadPath, p)
 		}
 	}
@@ -151,11 +153,12 @@ func (c *Client) GetRaw(ctx context.Context, path string, query url.Values) ([]b
 	for k, vs := range query {
 		q[k] = vs
 	}
-	u := *c.base
-	u.Path = c.base.Path + "/" + clean
-	u.RawQuery = q.Encode()
+	target := c.base.String() + "/" + clean
+	if len(q) > 0 {
+		target += "?" + q.Encode()
+	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, err
 	}
