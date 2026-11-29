@@ -54,6 +54,7 @@ Requires Go 1.27+.
 | `ufi clients` | Connected clients and the device each one is connected through |
 | `ufi networks` | Networks and VLANs, with subnet and DHCP mode |
 | `ufi wifi` | SSIDs and the network each one uses |
+| `ufi network-usage` | For each VLAN: its firewall zone, its SSIDs, and policy counts from and to its zone |
 | `ufi resources` | Everything ufi can read (all 41 GET endpoints of API 11.0.97) |
 | `ufi list <resource>` | Any list: `firewall-zones`, `firewall-policies`, `wans`, `dns-policies`, `vpn-servers`, `lags`, ... |
 | `ufi show <resource> <id> [sub]` | One item as JSON, e.g. device ports and radios, `stats`, network `references` |
@@ -80,6 +81,11 @@ The full reference is in [`docs/cli/`](docs/cli/ufi.md) (generated from `--help`
 The Integration API has no endpoints for routes, port forwards, DHCP leases,
 switch port profiles, events or alarms, or historical statistics. ufi can't
 show those.
+
+On UniFi Network 11.0.104, `GET sites/{siteId}/networks/{id}/references`
+returns `500 api.unexpected-error` for every network. This is a gateway bug.
+`ufi network-usage` covers the main cases (zones, SSIDs, policies) from
+endpoints that work.
 
 ## Development
 

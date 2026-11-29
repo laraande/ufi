@@ -101,6 +101,9 @@ func TestAPIErrors(t *testing.T) {
 		if !strings.Contains(err.Error(), unifi.EnvAPIKey) {
 			t.Errorf("401 message should mention %s: %v", unifi.EnvAPIKey, err)
 		}
+		if apiErr.RequestID != "test-request" || !strings.Contains(err.Error(), "request id test-request") {
+			t.Errorf("message should carry the request id: %v", err)
+		}
 	})
 
 	for name, want := range map[string]int{"nope": 404, "plain500": 500, "redirect": 302} {

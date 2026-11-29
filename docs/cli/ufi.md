@@ -38,6 +38,7 @@ ufi [flags]
   ufi sites
   ufi clients --json
   ufi networks
+  ufi network-usage                 # zone, SSIDs and policies per VLAN
   ufi resources                     # everything ufi can read
   ufi list firewall-policies
   ufi show devices <device-id>
@@ -59,6 +60,7 @@ ufi [flags]
 * [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
 * [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON
 * [ufi list](ufi_list.md)	 - List any resource (networks, firewall policies, WANs, ...)
+* [ufi network-usage](ufi_network-usage.md)	 - Show what uses each network: firewall zone, SSIDs, policies
 * [ufi networks](ufi_networks.md)	 - List networks and VLANs with their subnets
 * [ufi resources](ufi_resources.md)	 - List everything ufi can read
 * [ufi show](ufi_show.md)	 - Show one item in full (device ports and radios, network subnets, ...)

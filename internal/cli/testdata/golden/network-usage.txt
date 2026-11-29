@@ -1,0 +1,4 @@
+NETWORK  VLAN  ZONE      SSIDS   POLICIES FROM ZONE  POLICIES TO ZONE
+Default  1     Internal  home    1                   1
+IoT      20    IoT       things  2                   1
+Lab      30    IoT               2                   1

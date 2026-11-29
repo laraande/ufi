@@ -107,6 +107,7 @@ const rootExample = `  # With secrets from 1Password:
   ufi sites
   ufi clients --json
   ufi networks
+  ufi network-usage                 # zone, SSIDs and policies per VLAN
   ufi resources                     # everything ufi can read
   ufi list firewall-policies
   ufi show devices <device-id>
@@ -151,6 +152,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		clientsCmd(g),
 		networksCmd(g),
 		wifiCmd(g),
+		networkUsageCmd(g),
 		resourcesCmd(g),
 		listCmd(g),
 		showCmd(g),

@@ -114,6 +114,10 @@ func (e *APIError) Error() string {
 	if e.StatusCode == http.StatusUnauthorized || e.StatusCode == http.StatusForbidden {
 		s += " (check " + EnvAPIKey + ")"
 	}
+	if e.RequestID != "" {
+		// Ubiquiti uses this to find the failure in the console's logs.
+		s += " (request id " + e.RequestID + ")"
+	}
 	return s
 }
 

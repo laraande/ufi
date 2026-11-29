@@ -87,6 +87,14 @@ func addSynthetic(srv *unifitest.Server) {
 		map[string]any{"id": "z-int", "name": "Internal", "networkIds": []any{"n1"}, "metadata": map[string]any{"origin": "SYSTEM_DEFINED"}},
 		map[string]any{"id": "z-iot", "name": "IoT", "networkIds": []any{"n2", "n3"}, "metadata": map[string]any{"origin": "USER_DEFINED"}},
 	)
+	srv.SetList(site+"firewall/policies",
+		map[string]any{"id": "p1", "index": 1, "name": "iot to lan", "enabled": true, "action": map[string]any{"type": "BLOCK"},
+			"source": map[string]any{"zoneId": "z-iot"}, "destination": map[string]any{"zoneId": "z-int"}},
+		map[string]any{"id": "p2", "index": 2, "name": "lan to iot", "enabled": true, "action": map[string]any{"type": "ALLOW"},
+			"source": map[string]any{"zoneId": "z-int"}, "destination": map[string]any{"zoneId": "z-iot"}},
+		map[string]any{"id": "p3", "index": 3, "name": "iot dns", "enabled": true, "action": map[string]any{"type": "ALLOW"},
+			"source": map[string]any{"zoneId": "z-iot"}, "destination": map[string]any{"zoneId": "z-ext"}},
+	)
 	srv.SetList("countries",
 		map[string]any{"code": "US", "name": "United States"},
 		map[string]any{"code": "NO", "name": "Norway"},
@@ -108,6 +116,8 @@ func TestGoldenTables(t *testing.T) {
 		{"clients", []string{"clients"}},
 		{"networks", []string{"networks"}},
 		{"wifi", []string{"wifi"}},
+		{"network-usage", []string{"network-usage"}},
+		{"network-usage-json", []string{"network-usage", "--json"}},
 		{"resources", []string{"resources"}},
 		{"list-firewall-zones", []string{"list", "zones"}},
 		{"list-countries", []string{"list", "countries"}},
