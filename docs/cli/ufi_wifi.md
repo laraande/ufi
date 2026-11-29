@@ -1,0 +1,39 @@
+## ufi wifi
+
+List WiFi broadcasts (SSIDs) and the network each one uses
+
+### Synopsis
+
+List the site's WiFi broadcasts (SSIDs). NETWORK is the name of the network
+(VLAN) the SSID puts clients on, or "native" for the default network.
+
+```
+ufi wifi [flags]
+```
+
+### Examples
+
+```
+  ufi wifi
+  ufi wifi --json
+  ufi show wifi <broadcast-id>
+```
+
+### Options
+
+```
+  -h, --help   help for wifi
+```
+
+### Options inherited from parent commands
+
+```
+      --json               print JSON instead of a table
+      --site string        site id, name or internal reference (default: the only site)
+      --timeout duration   per-request timeout (default 30s)
+```
+
+### SEE ALSO
+
+* [ufi](ufi.md)	 - Read-only explorer for a UniFi network
+
