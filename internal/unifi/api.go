@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -25,9 +26,9 @@ func (c *Client) ListClients(ctx context.Context, siteID string, opts ListOption
 	return ListAll[NetClient](ctx, c, SitePath(siteID, "clients"), opts)
 }
 
-// SitePath joins "sites/{siteID}/" and rest.
+// SitePath joins "sites/{siteID}/" and rest, escaping siteID.
 func SitePath(siteID, rest string) string {
-	return "sites/" + siteID + "/" + strings.TrimPrefix(rest, "/")
+	return "sites/" + url.PathEscape(siteID) + "/" + strings.TrimPrefix(rest, "/")
 }
 
 // ResolveSite picks a site. With want empty it returns the only site, or an

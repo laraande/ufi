@@ -6,3 +6,13 @@ func SetMaxPages(n int) (restore func()) {
 	maxPages = n
 	return func() { maxPages = old }
 }
+
+// SetMaxBody lowers the response size cap for a test and returns a restore func.
+func SetMaxBody(n int64) (restore func()) {
+	old := maxBody
+	maxBody = n
+	return func() { maxBody = old }
+}
+
+// Truncate exposes truncate for tests.
+var Truncate = truncate

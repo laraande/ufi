@@ -86,10 +86,10 @@ live CPU, memory and uptime use 'ufi show devices <id> stats'.`,
 			if err != nil {
 				return err
 			}
-			slices.SortStableFunc(devices, func(a, b unifi.Device) int { return cmp.Compare(a.Name, b.Name) })
 			if g.json {
-				return printJSON(g.app.Out, devices)
+				return printJSON(g.app.Out, devices) // API order, unchanged
 			}
+			slices.SortStableFunc(devices, func(a, b unifi.Device) int { return compareNames(a.Name, b.Name) })
 			rows := make([][]string, 0, len(devices))
 			for _, d := range devices {
 				rows = append(rows, []string{d.Name, d.Model, d.State, d.IPAddress, d.MACAddress, d.FirmwareVersion,
@@ -120,13 +120,15 @@ name of the UniFi device the client is connected through.`,
 			if err != nil {
 				return err
 			}
-			slices.SortStableFunc(clients, func(a, b unifi.NetClient) int { return cmp.Compare(a.Name, b.Name) })
 			if g.json {
-				return printJSON(g.app.Out, clients)
+				return printJSON(g.app.Out, clients) // API order, unchanged
 			}
+			slices.SortStableFunc(clients, func(a, b unifi.NetClient) int { return compareNames(a.Name, b.Name) })
+			// Device names only decorate the UPLINK column; show ids if
+			// they can't be read rather than failing the whole command.
 			devices, err := c.ListDevices(ctx, siteID, unifi.ListOptions{})
 			if err != nil {
-				return err
+				_, _ = fmt.Fprintf(g.app.Err, "ufi: warning: showing uplink ids, device names unavailable: %v\n", err)
 			}
 			names := make(map[string]string, len(devices))
 			for _, d := range devices {
@@ -286,7 +288,7 @@ func sortObjects(objs []object, fields ...string) {
 			case bNum:
 				c = 1
 			default:
-				c = cmp.Compare(cell(av), cell(bv))
+				c = compareNames(cell(av), cell(bv))
 			}
 			if c != 0 {
 				return c
@@ -294,4 +296,9 @@ func sortObjects(objs []object, fields ...string) {
 		}
 		return 0
 	})
+}
+
+// compareNames orders names case-insensitively, then by exact value.
+func compareNames(a, b string) int {
+	return cmp.Or(cmp.Compare(strings.ToLower(a), strings.ToLower(b)), cmp.Compare(a, b))
 }

@@ -95,7 +95,8 @@ Get the fingerprint with:
   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
     | openssl x509 -noout -fingerprint -sha256
 
-Output is a table by default; --json prints the API's JSON unchanged.
+Output is a table by default, sorted by name. --json prints the API's
+objects unchanged and in the API's order.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 

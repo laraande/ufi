@@ -188,6 +188,47 @@ func TestJSONOutputIsUnchangedAPIData(t *testing.T) {
 	}
 }
 
+func TestJSONKeepsAPIOrder(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	for _, tc := range []struct{ cmd, fixture string }{{"clients", "clients.json"}, {"devices", "devices.json"}} {
+		var want unifi.Page[struct {
+			ID string `json:"id"`
+		}]
+		if err := json.Unmarshal(unifitest.Fixture(t, tc.fixture), &want); err != nil {
+			t.Fatal(err)
+		}
+		r := run(t, srv, tc.cmd, "--json")
+		var got []struct {
+			ID string `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(r.out), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want.Data) {
+			t.Errorf("%s --json is not in API order", tc.cmd)
+		}
+	}
+}
+
+func TestClientsWithoutDeviceNames(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	srv.Handle("sites/"+srv.SiteID+"/devices", func(w http.ResponseWriter, _ *http.Request) {
+		unifitest.Error(w, http.StatusInternalServerError, "api.unexpected-error", "Unexpected error")
+	})
+	r := run(t, srv, "clients")
+	if r.code != cli.ExitOK {
+		t.Fatalf("exit %d: %s", r.code, r.err)
+	}
+	if !strings.Contains(r.err, "warning") || !strings.Contains(r.out, "00000000-0000-4000-8000-000000000002") {
+		t.Fatalf("want a warning and uplink ids\nstdout: %s\nstderr: %s", r.out, r.err)
+	}
+	if strings.Count(r.out, "\n") != 23 {
+		t.Errorf("want header + 22 rows, got:\n%s", r.out)
+	}
+}
+
 func TestSiteSelection(t *testing.T) {
 	t.Parallel()
 	srv := unifitest.New(t)

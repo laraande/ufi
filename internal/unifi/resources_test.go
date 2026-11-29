@@ -153,6 +153,12 @@ func TestItemPath(t *testing.T) {
 	if _, err := dev.ItemPath("s", " ", ""); err == nil {
 		t.Error("empty id accepted")
 	}
+	if got := unifi.SitePath("a/b?c", "devices"); got != "sites/a%2Fb%3Fc/devices" {
+		t.Errorf("SitePath = %q", got)
+	}
+	if got, want := unifi.SitePath("s 1", "devices"), func() string { r, _ := unifi.LookupResource("devices"); return r.ListPath("s 1") }(); got != want {
+		t.Errorf("SitePath %q and ListPath %q disagree", got, want)
+	}
 	wans, _ := unifi.LookupResource("wans")
 	if _, err := wans.ItemPath("s", "x", ""); err == nil {
 		t.Error("wans has no detail endpoint")

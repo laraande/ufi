@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/laraande/ufi/internal/unifi"
 )
@@ -50,14 +52,25 @@ func printTable(w io.Writer, headers []string, rows [][]string) error {
 	return tw.Flush()
 }
 
-// sanitize keeps a cell on one line and free of tabs and control chars.
+// sanitize keeps a cell on one line and free of terminal control
+// sequences. Names come from the network (e.g. DHCP hostnames), so C0 and C1
+// controls and bidi overrides are all replaced.
 func sanitize(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) || r == utf8.RuneError {
 			return ' '
 		}
 		return r
 	}, s)
+}
+
+// truncate shortens s to at most n runes, ending in "..." when it cuts.
+func truncate(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-3]) + "..."
 }
 
 // object is a decoded generic API object.
@@ -111,11 +124,7 @@ func cell(v any) string {
 			return typ
 		}
 		b, _ := json.Marshal(t)
-		s := string(b)
-		if len(s) > 48 {
-			s = s[:45] + "..."
-		}
-		return s
+		return truncate(string(b), 48)
 	default:
 		return fmt.Sprint(t)
 	}

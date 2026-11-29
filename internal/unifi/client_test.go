@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/laraande/ufi/internal/unifi"
 	"github.com/laraande/ufi/internal/unifitest"
@@ -30,7 +31,12 @@ func TestCleanPath(t *testing.T) {
 		{"sites//devices", "", "", false},
 		{"sites/./x", "", "", false},
 		{"sites/%2e%2e/admin", "", "", false},
-		{"sites/a%2Fb/devices", "sites/a%2Fb/devices", "", true},
+		{"..%2F..%2Fapi%2Fself", "", "", false},
+		{"sites/..%2f..%2f..%2fapi", "", "", false},
+		{"sites/a%2Fb/devices", "", "", false},
+		{"sites/a%5Cb/devices", "", "", false},
+		{"sites/a%ZZ/devices", "", "", false},
+		{"sites/a%20b/devices", "sites/a%20b/devices", "", true},
 	}
 	for _, tt := range tests {
 		got, q, err := unifi.CleanPath(tt.in)
@@ -146,6 +152,55 @@ func TestAPIErrors(t *testing.T) {
 			t.Fatal("request was sent")
 		}
 	})
+}
+
+func TestAPIErrorKeepsRequestFields(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	srv.Handle("odd", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{"method":"DELETE","path":"/somewhere/else","statusCode":200,"message":"m"}`))
+	})
+	_, err := srv.Client(t).GetRaw(t.Context(), "odd", nil)
+	var apiErr *unifi.APIError
+	if !errors.As(err, &apiErr) {
+		t.Fatal(err)
+	}
+	if apiErr.Method != http.MethodGet || apiErr.Path != "odd" || apiErr.StatusCode != http.StatusBadRequest || apiErr.Message != "m" {
+		t.Fatalf("APIError = %+v; method, path and status must come from the request", apiErr)
+	}
+}
+
+func TestAPIErrorTruncatesByRune(t *testing.T) {
+	t.Parallel()
+	body := strings.Repeat("é", 300)
+	e := &unifi.APIError{Method: "GET", Path: "x", StatusCode: 500, Body: []byte(body)}
+	if msg := e.Error(); !utf8.ValidString(msg) || !strings.HasSuffix(msg, "...") {
+		t.Fatalf("message is not valid UTF-8 or not truncated: %q", msg)
+	}
+	if got := unifi.Truncate("abc", 5); got != "abc" {
+		t.Errorf("Truncate short = %q", got)
+	}
+}
+
+// Not parallel: it lowers a package-level cap.
+func TestResponseTooLarge(t *testing.T) {
+	restore := unifi.SetMaxBody(1 << 10)
+	defer restore()
+	srv := unifitest.New(t)
+	srv.Handle("big", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"data":"` + strings.Repeat("x", 2<<10) + `"}`))
+	})
+	srv.Handle("exact", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`"` + strings.Repeat("x", 1<<10-2) + `"`))
+	})
+	c := srv.Client(t)
+	if _, err := c.GetRaw(t.Context(), "big", nil); !errors.Is(err, unifi.ErrResponseTooLarge) {
+		t.Fatalf("err = %v, want ErrResponseTooLarge", err)
+	}
+	if _, err := c.GetRaw(t.Context(), "exact", nil); err != nil {
+		t.Fatalf("body of exactly the cap: %v", err)
+	}
 }
 
 func TestNewValidates(t *testing.T) {

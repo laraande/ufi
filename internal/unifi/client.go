@@ -15,11 +15,16 @@ import (
 // BasePath is where the Integration API v1 lives on a console.
 const BasePath = "/proxy/network/integration/v1"
 
-// maxBody caps how much of a response is read.
-const maxBody = 32 << 20
+// maxBody caps how much of a response is read (a var so tests can lower it).
+var maxBody int64 = 32 << 20
 
-// ErrBadPath means a caller-supplied API path was rejected.
-var ErrBadPath = errors.New("invalid API path")
+// Errors returned by GetRaw.
+var (
+	// ErrBadPath means a caller-supplied API path was rejected.
+	ErrBadPath = errors.New("invalid API path")
+	// ErrResponseTooLarge means a response exceeded the size cap.
+	ErrResponseTooLarge = errors.New("response too large")
+)
 
 // Client is a read-only Integration API client.
 type Client struct {
@@ -85,9 +90,10 @@ func (c *Client) BaseURL() string { return c.base.String() }
 
 // APIError is a non-2xx response from the API.
 type APIError struct {
-	Method     string
-	Path       string
-	StatusCode int
+	// Set by ufi from the request, never from the response body.
+	Method     string `json:"-"`
+	Path       string `json:"-"`
+	StatusCode int    `json:"-"`
 	// From the API's error body, when present.
 	StatusName string `json:"statusName"`
 	Code       string `json:"code"`
@@ -99,10 +105,7 @@ type APIError struct {
 func (e *APIError) Error() string {
 	msg := e.Message
 	if msg == "" {
-		msg = strings.TrimSpace(string(e.Body))
-		if len(msg) > 200 {
-			msg = msg[:200] + "..."
-		}
+		msg = truncate(strings.TrimSpace(string(e.Body)), 200)
 	}
 	s := fmt.Sprintf("%s %s: %d %s", e.Method, e.Path, e.StatusCode, http.StatusText(e.StatusCode))
 	if e.Code != "" {
@@ -140,8 +143,15 @@ func CleanPath(p string) (string, url.Values, error) {
 	}
 	for _, seg := range strings.Split(path, "/") {
 		dec, err := url.PathUnescape(seg)
-		if err != nil || seg == "" || dec == "." || dec == ".." {
-			return "", nil, fmt.Errorf("%w %q: empty, '.' or '..' segment", ErrBadPath, p)
+		switch {
+		case err != nil || seg == "":
+			return "", nil, fmt.Errorf("%w %q: empty or badly escaped segment", ErrBadPath, p)
+		case dec == "." || dec == "..":
+			return "", nil, fmt.Errorf("%w %q: '.' and '..' segments are not allowed", ErrBadPath, p)
+		case strings.ContainsAny(dec, "/\\"):
+			// An encoded slash could be decoded by the gateway's proxy and
+			// walk out of the Integration API base.
+			return "", nil, fmt.Errorf("%w %q: encoded '/' or '\\' in a segment", ErrBadPath, p)
 		}
 	}
 	return path, u.Query(), nil
@@ -175,14 +185,16 @@ func (c *Client) GetRaw(ctx context.Context, path string, query url.Values) ([]b
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
 		return nil, fmt.Errorf("GET %s: reading body: %w", clean, err)
+	}
+	if int64(len(body)) > maxBody {
+		return nil, fmt.Errorf("GET %s: %w (over %d MiB); use a smaller page size or a filter", clean, ErrResponseTooLarge, maxBody>>20)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		apiErr := &APIError{Method: http.MethodGet, Path: clean, StatusCode: resp.StatusCode, Body: body}
 		_ = json.Unmarshal(body, apiErr) // best effort; fields stay empty otherwise
-		apiErr.StatusCode = resp.StatusCode
 		return nil, apiErr
 	}
 	return body, nil
@@ -198,4 +210,13 @@ func (c *Client) Get(ctx context.Context, path string, query url.Values, v any) 
 		return fmt.Errorf("GET %s: decoding response: %w", path, err)
 	}
 	return nil
+}
+
+// truncate shortens s to at most n runes, adding "..." when it cuts.
+func truncate(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n]) + "..."
 }
