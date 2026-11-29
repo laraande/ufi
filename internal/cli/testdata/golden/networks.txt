@@ -1,0 +1,4 @@
+NAME     VLAN  SUBNET        DHCP    MANAGEMENT  ZONE   ENABLED  ID
+Default  1     10.0.1.1/24   SERVER  GATEWAY     z-int  true     n1
+IoT      20    10.0.20.1/24  SERVER  GATEWAY     z-iot  true     n2
+Lab      30                          SWITCH             false    n3

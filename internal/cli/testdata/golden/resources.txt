@@ -1,0 +1,27 @@
+NAME                      SCOPE   DETAIL  SUBS        PARAMS                                          SUMMARY
+info                      global                                                                      Network application info (version)
+sites                     global                                                                      Local sites
+devices                   site    yes     stats                                                       Adopted devices; detail has ports and radios
+pending-devices           global                                                                      Devices pending adoption
+clients                   site    yes                                                                 Connected clients
+networks                  site    yes     references                                                  Networks and VLANs; detail has subnets and DHCP
+wifi                      site    yes                                                                 WiFi broadcasts (SSIDs)
+wans                      site                                                                        WAN interfaces
+firewall-zones            site    yes                                                                 Firewall zones and their networks
+firewall-policies         site    yes                                                                 Zone-based firewall policies
+firewall-policy-ordering  site                        sourceFirewallZoneId,destinationFirewallZoneId  Policy order between two zones
+acl-rules                 site    yes                                                                 Switch ACL rules
+acl-rule-ordering         site                                                                        ACL rule order
+dns-policies              site    yes                                                                 DNS policies (local records, forwarding)
+traffic-matching-lists    site    yes                                                                 Traffic matching lists (IP/port/domain groups)
+vpn-servers               site                                                                        VPN servers
+vpn-tunnels               site                                                                        Site-to-site VPN tunnels
+radius-profiles           site                                                                        RADIUS profiles
+device-tags               site                                                                        Device tags
+lags                      site    yes                                                                 Switch link aggregation groups
+mc-lag-domains            site    yes                                                                 Multi-chassis LAG domains
+switch-stacks             site    yes                                                                 Switch stacks
+hotspot-vouchers          site    yes                                                                 Hotspot vouchers
+dpi-categories            global                                                                      DPI application categories
+dpi-applications          global                                                                      DPI applications
+countries                 global                                                                      Country codes

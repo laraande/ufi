@@ -1,0 +1,8 @@
+NAME      MODEL                       STATE    IP          MAC                FIRMWARE  FEATURES     ID
+device-1  UniFi Dream Machine PRO SE  ONLINE   10.0.3.194  02:00:00:00:00:17  6.0.19    switching    00000000-0000-4000-8000-000000000016
+device-2  AC LR                       OFFLINE  10.0.2.88   02:00:00:00:00:18  6.6.55    accessPoint  00000000-0000-4000-8000-000000000028
+device-3  US 8 60W                    ONLINE   10.0.2.63   02:00:00:00:00:19  7.6.11    switching    00000000-0000-4000-8000-000000000006
+device-4  U7 Pro XGS                  ONLINE   10.0.2.68   02:00:00:00:00:1a  8.8.14    accessPoint  00000000-0000-4000-8000-000000000009
+device-5  AC HD                       ONLINE   10.0.2.216  02:00:00:00:00:1b  6.8.2     accessPoint  00000000-0000-4000-8000-000000000004
+device-6  AC Pro                      OFFLINE  10.0.2.54   02:00:00:00:00:1c  6.8.2     accessPoint  00000000-0000-4000-8000-000000000029
+device-7  USW Flex XG                 ONLINE   10.0.2.203  02:00:00:00:00:1d  7.6.11    switching    00000000-0000-4000-8000-000000000002

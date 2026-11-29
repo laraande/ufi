@@ -1,0 +1,187 @@
+// Package cli implements the ufi command tree.
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"github.com/laraande/ufi/internal/unifi"
+)
+
+// Exit codes.
+const (
+	ExitOK    = 0
+	ExitUsage = 1
+	ExitAPI   = 2
+)
+
+// App holds the dependencies of the command tree.
+type App struct {
+	// NewClient builds an API client. It is called only by commands that
+	// talk to the gateway, so --help works without any configuration.
+	NewClient func(timeout time.Duration) (*unifi.Client, error)
+	Out, Err  io.Writer
+}
+
+// DefaultApp reads its configuration from the environment.
+func DefaultApp() *App {
+	return &App{
+		NewClient: func(timeout time.Duration) (*unifi.Client, error) {
+			cfg, err := unifi.ConfigFromEnv()
+			if err != nil {
+				return nil, err
+			}
+			return unifi.New(cfg, unifi.WithTimeout(timeout))
+		},
+		Out: os.Stdout,
+		Err: os.Stderr,
+	}
+}
+
+// usageError marks an error as the caller's fault (exit code 1).
+type usageError struct{ err error }
+
+func (e usageError) Error() string { return e.err.Error() }
+func (e usageError) Unwrap() error { return e.err }
+
+func usagef(format string, args ...any) error {
+	return usageError{fmt.Errorf(format, args...)}
+}
+
+// globals are the persistent flags plus per-run state.
+type globals struct {
+	app     *App
+	json    bool
+	site    string
+	timeout time.Duration
+	started bool // set once flag and argument parsing succeeded
+}
+
+func (g *globals) client() (*unifi.Client, error) {
+	return g.app.NewClient(g.timeout)
+}
+
+// siteID resolves --site, or the only site. A site that cannot be chosen
+// is a usage error: the fix is to pass (a different) --site.
+func (g *globals) siteID(ctx context.Context, c *unifi.Client) (string, error) {
+	s, err := c.ResolveSite(ctx, g.site)
+	if errors.Is(err, unifi.ErrSiteSelection) {
+		return "", usageError{err}
+	}
+	if err != nil {
+		return "", err
+	}
+	return s.ID, nil
+}
+
+const rootLong = `ufi is a read-only explorer for a UniFi console (Dream Machine) through the
+official UniFi Network Integration API (v1). It can never change anything:
+every request goes through a transport that only allows GET and HEAD.
+
+Configuration comes from the environment:
+
+  UNIFI_HOST         console URL, e.g. https://192.168.1.1
+  UNIFI_API_KEY      API key (UniFi Network > Settings > Control Plane > Integrations)
+  UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+
+Get the fingerprint with:
+
+  openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
+    | openssl x509 -noout -fingerprint -sha256
+
+Output is a table by default; --json prints the API's JSON unchanged.
+Site-scoped commands use --site (id, name or internal reference), or the only
+site when there is exactly one.
+
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.`
+
+const rootExample = `  # With secrets from 1Password:
+  op run --env-file=.env.tpl -- ufi devices
+
+  ufi sites
+  ufi clients --json
+  ufi networks
+  ufi resources                     # everything ufi can read
+  ufi list firewall-policies
+  ufi show devices <device-id>
+  ufi get sites/{siteId}/wans`
+
+// NewRootCmd builds the command tree.
+func NewRootCmd(app *App) *cobra.Command {
+	root, _ := newRoot(app)
+	return root
+}
+
+func newRoot(app *App) (*cobra.Command, *globals) {
+	g := &globals{app: app}
+	root := &cobra.Command{
+		Use:           "ufi",
+		Short:         "Read-only explorer for a UniFi network",
+		Long:          rootLong,
+		Example:       rootExample,
+		SilenceUsage:  true,
+		SilenceErrors: true,
+		PersistentPreRunE: func(*cobra.Command, []string) error {
+			g.started = true
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return cmd.Help()
+		},
+	}
+	root.SetOut(app.Out)
+	root.SetErr(app.Err)
+	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return usageError{err} })
+	root.CompletionOptions.HiddenDefaultCmd = true
+
+	pf := root.PersistentFlags()
+	pf.BoolVar(&g.json, "json", false, "print JSON instead of a table")
+	pf.StringVar(&g.site, "site", "", "site id, name or internal reference (default: the only site)")
+	pf.DurationVar(&g.timeout, "timeout", 30*time.Second, "per-request timeout")
+
+	root.AddCommand(
+		sitesCmd(g),
+		devicesCmd(g),
+		clientsCmd(g),
+		networksCmd(g),
+		wifiCmd(g),
+		resourcesCmd(g),
+		listCmd(g),
+		showCmd(g),
+		getCmd(g),
+	)
+	return root, g
+}
+
+// Execute runs the command line and returns the process exit code.
+func Execute(ctx context.Context, app *App, args []string) int {
+	root, g := newRoot(app)
+	if args == nil {
+		args = []string{} // cobra would otherwise read os.Args
+	}
+	root.SetArgs(args)
+	err := root.ExecuteContext(ctx)
+	if err == nil {
+		return ExitOK
+	}
+	_, _ = fmt.Fprintln(app.Err, "ufi: "+err.Error())
+	return exitCode(err, g.started)
+}
+
+func exitCode(err error, started bool) int {
+	var u usageError
+	switch {
+	case err == nil:
+		return ExitOK
+	case errors.As(err, &u), !started:
+		return ExitUsage
+	default:
+		return ExitAPI
+	}
+}
