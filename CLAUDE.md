@@ -46,6 +46,9 @@ understand how the network is set up.
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
   paging, plus synthetic data and error injection
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
+- `skills/ufi/SKILL.md`: Claude Code skill for using ufi (`make skill` links
+  it into `~/.claude/skills`). `allowed-tools` must stay `Bash(ufi *)`, never
+  `op` or `op run`.
 
 ## CLI conventions (Claude Code will use this tool too)
 - Human-readable tables by default; every command takes `--json`.
@@ -60,6 +63,8 @@ understand how the network is set up.
 - Table output is checked by golden files in `internal/cli/testdata/golden`
   (`go test ./internal/cli -update`).
 - `docs/cli` must match the commands (`go run ./internal/tools/gendocs`).
+- Every `ufi ...` in `skills/ufi/SKILL.md` must be a real command, resource
+  and flag (`TestSkillMatchesCommands`). Update the skill with command changes.
 
 ## Tasks
 - `Makefile` wraps the common commands (`make help`). `make check` runs what
@@ -68,7 +73,7 @@ understand how the network is set up.
 ## Definition of done
 - `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
-- `README.md` and `docs/cli` reflect any command changes.
+- `README.md`, `docs/cli` and `skills/ufi/SKILL.md` reflect any command changes.
 - CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
   on every PR. Actions are pinned to commit SHAs. Update the SHA and the
   version comment together.
