@@ -65,4 +65,7 @@ understand how the network is set up.
 - `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
 - `README.md` and `docs/cli` reflect any command changes.
+- CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
+  on every PR. Actions are pinned to commit SHAs. Update the SHA and the
+  version comment together.
 - Cloud sessions cannot reach the gateway or 1Password: work from `testdata/` only.
