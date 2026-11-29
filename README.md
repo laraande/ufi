@@ -41,8 +41,9 @@ Requires Go 1.27+.
 4. **Run:**
 
    ```sh
-   op run --env-file=.env.tpl -- go run ./cmd/ufi devices
-   # or: go install ./cmd/ufi && op run --env-file=.env.tpl -- ufi devices
+   make run ARGS=devices        # = op run --env-file=.env.tpl -- go run ./cmd/ufi devices
+   # or install it: make install (into $(go env GOPATH)/bin, usually ~/go/bin)
+   op run --env-file=.env.tpl -- ufi devices
    ```
 
 ## Commands
@@ -89,12 +90,18 @@ endpoints that work.
 
 ## Development
 
-```sh
-go test -race ./...                 # uses an httptest server serving testdata/
-golangci-lint run
-go run ./internal/tools/gendocs     # regenerate docs/cli after changing commands
-go test ./internal/cli -update      # accept changed table output (golden files)
-```
+`make help` lists the tasks. Each one is a plain `go` command, so you can run
+them directly too:
+
+| Task | Command | What it does |
+|---|---|---|
+| `make check` | tidy, vet, test, lint | Everything CI checks; run before committing |
+| `make test` | `go test -race ./...` | Tests against an httptest server serving `testdata/` |
+| `make lint` | `golangci-lint run` | Lint |
+| `make docs` | `go run ./internal/tools/gendocs` | Regenerate `docs/cli` after changing commands |
+| `make golden` | `go test ./internal/cli -update` | Accept changed table output (golden files) |
+| `make build` | `go build -o ufi ./cmd/ufi` | Build `./ufi` (gitignored) |
+| `make run ARGS=...` | `op run --env-file=.env.tpl -- go run ./cmd/ufi ...` | Run against the gateway |
 
 - `testdata/*.json` are scrubbed real responses. To refresh them, save real
   responses to `testdata/raw/` (gitignored) and run
