@@ -61,6 +61,10 @@ understand how the network is set up.
   (`go test ./internal/cli -update`).
 - `docs/cli` must match the commands (`go run ./internal/tools/gendocs`).
 
+## Tasks
+- `Makefile` wraps the common commands (`make help`). `make check` runs what
+  CI runs. Keep the targets as thin wrappers; CI calls `go` directly.
+
 ## Definition of done
 - `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
