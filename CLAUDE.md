@@ -11,9 +11,13 @@ understand how the network is set up.
 - **No secrets in the repo.** The API key comes only from the `UNIFI_API_KEY`
   environment variable. Locally:
   `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>`.
-  `.env.tpl` holds only `op://` references.
-- **TLS:** the gateway uses a self-signed certificate. Pin it (fingerprint in
-  config). Do not use `InsecureSkipVerify`.
+  `.env.tpl` holds secrets only as `op://` references; non-secret values
+  (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
+- **TLS:** the gateway uses a self-signed certificate. It is pinned by the
+  SHA-256 of its leaf certificate (`UNIFI_CERT_SHA256`). `InsecureSkipVerify`
+  appears exactly once, in `unifi.PinnedTLSConfig`, always paired with the
+  `VerifyConnection` pin check (Go cannot run custom verification otherwise).
+  Never set it anywhere else and never without the pin.
 
 ## API facts (verified against the real gateway)
 - Base URL: `$UNIFI_HOST/proxy/network/integration/v1`
@@ -22,17 +26,46 @@ understand how the network is set up.
   with a default limit of 25. Use one generic pager.
 - Site-scoped endpoints take the site UUID (`sites/{id}/...`), not `"default"`.
 - Saved real responses are in `testdata/` (sites, devices, clients).
+- Target API version: UniFi Network 11.0.97 (41 GET endpoints). The spec is at
+  developer.ui.com/network/v11.0.97/openapi.json. List `limit` max is 200.
+  `firewall/policies/ordering` requires `sourceFirewallZoneId` and
+  `destinationFirewallZoneId`. Network subnets are only in the network detail.
+
+## Toolchain
+- Go 1.27 (track the latest stable release; Go supports only the newest two).
+- golangci-lint v2, config in `.golangci.yml`.
 
 ## Layout
-- `internal/unifi`: typed client, pager, GET-only transport
-- `cmd/ufi`: cobra CLI (`sites`, `devices`, `clients`, `get <path>` raw escape hatch)
+- `internal/unifi`: client, pager, GET-only transport, cert pinning, typed
+  models (sites, devices, clients), and `resources.go`, the registry of every
+  GET endpoint. Add new endpoints to the registry, not as ad-hoc calls.
+  `TestRegistryCoversSpec` must list every spec GET.
+- `internal/cli`: cobra commands (`sites`, `devices`, `clients`, `networks`,
+  `wifi`, `resources`, `list`, `show`, `get`)
+- `cmd/ufi`: thin `main`
+- `internal/unifitest`: TLS httptest server that serves `testdata/` with real
+  paging, plus synthetic data and error injection
+- `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
 
 ## CLI conventions (Claude Code will use this tool too)
 - Human-readable tables by default; every command takes `--json`.
 - Useful `--help` text on every command, with examples.
 - Exit codes: 0 ok, 1 usage error, 2 API/auth error.
 
+## Testing conventions
+- Tests go end to end through the real client and pinned TLS against
+  `unifitest.Server`, never a mocked client.
+- Resources without fixtures get small synthetic objects in test code. Never
+  write to `testdata/` or `testdata/raw/`; the user captures and scrubs fixtures.
+- Table output is checked by golden files in `internal/cli/testdata/golden`
+  (`go test ./internal/cli -update`).
+- `docs/cli` must match the commands (`go run ./internal/tools/gendocs`).
+
 ## Definition of done
-- `go test ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
+- `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
+- `README.md` and `docs/cli` reflect any command changes.
+- CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
+  on every PR. Actions are pinned to commit SHAs. Update the SHA and the
+  version comment together.
 - Cloud sessions cannot reach the gateway or 1Password: work from `testdata/` only.

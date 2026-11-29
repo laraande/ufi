@@ -1,0 +1,3 @@
+NAME           CODE
+United States  US
+Norway         NO

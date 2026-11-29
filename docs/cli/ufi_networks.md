@@ -1,0 +1,43 @@
+## ufi networks
+
+List networks and VLANs with their subnets
+
+### Synopsis
+
+List the site's networks (VLANs). The list endpoint does not include
+addressing, so ufi also reads each network's detail to show its gateway
+address and prefix (SUBNET) and its DHCP mode.
+
+--json prints the detail objects, which include IPv4/IPv6 and DHCP settings.
+'ufi show networks <id> references' lists what uses a network.
+
+```
+ufi networks [flags]
+```
+
+### Examples
+
+```
+  ufi networks
+  ufi networks --json | jq '.[] | {name, vlanId, ipv4Configuration}'
+  ufi show networks <network-id> references
+```
+
+### Options
+
+```
+  -h, --help   help for networks
+```
+
+### Options inherited from parent commands
+
+```
+      --json               print JSON instead of a table
+      --site string        site id, name or internal reference (default: the only site)
+      --timeout duration   per-request timeout (default 30s)
+```
+
+### SEE ALSO
+
+* [ufi](ufi.md)	 - Read-only explorer for a UniFi network
+

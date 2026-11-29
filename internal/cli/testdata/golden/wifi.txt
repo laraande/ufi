@@ -1,0 +1,3 @@
+NAME    TYPE      SECURITY            NETWORK  ENABLED  ID
+home    STANDARD  WPA2_WPA3_PERSONAL  native   true     w1
+things  STANDARD  WPA2_PERSONAL       IoT      true     w2

@@ -1,0 +1,50 @@
+## ufi list
+
+List any resource (networks, firewall policies, WANs, ...)
+
+### Synopsis
+
+List all items of a resource, following pagination. Run without an
+argument (or 'ufi resources') to see every resource.
+
+Tables show a few useful columns; --json prints the API objects unchanged.
+Resources that are a single object rather than a list (info, *-ordering)
+are always printed as JSON.
+
+```
+ufi list [resource] [flags]
+```
+
+### Examples
+
+```
+  ufi list
+  ufi list firewall-zones
+  ufi list firewall-policies --filter "enabled.eq(true)"
+  ufi list firewall-policy-ordering --param sourceFirewallZoneId=<id> --param destinationFirewallZoneId=<id>
+  ufi list dns-policies --json
+  ufi list info
+```
+
+### Options
+
+```
+      --filter string       API filter expression, e.g. "name.like('ap*')" or
+                            "and(state.eq('ONLINE'), model.like('U7*'))". Strings use single quotes.
+                            See https://developer.ui.com/network/v11.0.97/filtering
+  -h, --help                help for list
+      --param stringArray   query parameter as key=value (repeatable)
+```
+
+### Options inherited from parent commands
+
+```
+      --json               print JSON instead of a table
+      --site string        site id, name or internal reference (default: the only site)
+      --timeout duration   per-request timeout (default 30s)
+```
+
+### SEE ALSO
+
+* [ufi](ufi.md)	 - Read-only explorer for a UniFi network
+

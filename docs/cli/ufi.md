@@ -1,0 +1,70 @@
+## ufi
+
+Read-only explorer for a UniFi network
+
+### Synopsis
+
+ufi is a read-only explorer for a UniFi console (Dream Machine) through the
+official UniFi Network Integration API (v1). It can never change anything:
+every request goes through a transport that only allows GET and HEAD.
+
+Configuration comes from the environment:
+
+  UNIFI_HOST         console URL, e.g. https://192.168.1.1
+  UNIFI_API_KEY      API key (UniFi Network > Settings > Control Plane > Integrations)
+  UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+
+Get the fingerprint with:
+
+  openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
+    | openssl x509 -noout -fingerprint -sha256
+
+Output is a table by default, sorted by name. --json prints the API's
+objects unchanged and in the API's order.
+Site-scoped commands use --site (id, name or internal reference), or the only
+site when there is exactly one.
+
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.
+
+```
+ufi [flags]
+```
+
+### Examples
+
+```
+  # With secrets from 1Password:
+  op run --env-file=.env.tpl -- ufi devices
+
+  ufi sites
+  ufi clients --json
+  ufi networks
+  ufi network-usage                 # zone, SSIDs and policies per VLAN
+  ufi resources                     # everything ufi can read
+  ufi list firewall-policies
+  ufi show devices <device-id>
+  ufi get sites/{siteId}/wans
+```
+
+### Options
+
+```
+  -h, --help               help for ufi
+      --json               print JSON instead of a table
+      --site string        site id, name or internal reference (default: the only site)
+      --timeout duration   per-request timeout (default 30s)
+```
+
+### SEE ALSO
+
+* [ufi clients](ufi_clients.md)	 - List connected clients
+* [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
+* [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON
+* [ufi list](ufi_list.md)	 - List any resource (networks, firewall policies, WANs, ...)
+* [ufi network-usage](ufi_network-usage.md)	 - Show what uses each network: firewall zone, SSIDs, policies
+* [ufi networks](ufi_networks.md)	 - List networks and VLANs with their subnets
+* [ufi resources](ufi_resources.md)	 - List everything ufi can read
+* [ufi show](ufi_show.md)	 - Show one item in full (device ports and radios, network subnets, ...)
+* [ufi sites](ufi_sites.md)	 - List sites
+* [ufi wifi](ufi_wifi.md)	 - List WiFi broadcasts (SSIDs) and the network each one uses
+

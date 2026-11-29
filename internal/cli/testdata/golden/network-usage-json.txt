@@ -1,0 +1,63 @@
+[
+  {
+    "network": {
+      "id": "n1",
+      "name": "Default",
+      "vlanId": 1,
+      "default": true
+    },
+    "zone": {
+      "id": "z-int",
+      "name": "Internal"
+    },
+    "ssids": [
+      {
+        "id": "w1",
+        "name": "home"
+      }
+    ],
+    "firewallPolicies": {
+      "asSource": 1,
+      "asDestination": 1
+    }
+  },
+  {
+    "network": {
+      "id": "n2",
+      "name": "IoT",
+      "vlanId": 20,
+      "default": false
+    },
+    "zone": {
+      "id": "z-iot",
+      "name": "IoT"
+    },
+    "ssids": [
+      {
+        "id": "w2",
+        "name": "things"
+      }
+    ],
+    "firewallPolicies": {
+      "asSource": 2,
+      "asDestination": 1
+    }
+  },
+  {
+    "network": {
+      "id": "n3",
+      "name": "Lab",
+      "vlanId": 30,
+      "default": false
+    },
+    "zone": {
+      "id": "z-iot",
+      "name": "IoT"
+    },
+    "ssids": [],
+    "firewallPolicies": {
+      "asSource": 2,
+      "asDestination": 1
+    }
+  }
+]

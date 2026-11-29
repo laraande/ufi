@@ -1,0 +1,3 @@
+NAME      NETWORKS  ORIGIN          ID
+Internal  n1        SYSTEM_DEFINED  z-int
+IoT       n2,n3     USER_DEFINED    z-iot
