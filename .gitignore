@@ -1,0 +1,5 @@
+.env
+.env.tpl
+/ufi
+/dist/
+testdata/raw/

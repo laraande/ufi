@@ -1,0 +1,272 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 22,
+  "totalCount": 22,
+  "data": [
+    {
+      "type": "WIRED",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "client-1",
+      "connectedAt": "2026-11-13T11:56:27Z",
+      "ipAddress": "10.0.1.103",
+      "macAddress": "02:00:00:00:00:01",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000002",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "client-2",
+      "connectedAt": "2026-11-18T11:47:01Z",
+      "ipAddress": "10.0.2.60",
+      "macAddress": "02:00:00:00:00:02",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRED",
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "client-3",
+      "connectedAt": "2026-11-18T21:37:14Z",
+      "ipAddress": "10.0.2.241",
+      "macAddress": "02:00:00:00:00:03",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000006",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "client-4",
+      "connectedAt": "2026-11-18T23:06:50Z",
+      "ipAddress": "10.0.2.175",
+      "macAddress": "02:00:00:00:00:04",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "client-5",
+      "connectedAt": "2026-11-20T15:55:55Z",
+      "ipAddress": "10.0.2.197",
+      "macAddress": "02:00:00:00:00:05",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "client-6",
+      "connectedAt": "2026-11-21T16:51:54Z",
+      "ipAddress": "10.0.2.129",
+      "macAddress": "02:00:00:00:00:06",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "client-7",
+      "connectedAt": "2026-11-23T05:00:07Z",
+      "ipAddress": "10.0.2.226",
+      "macAddress": "02:00:00:00:00:07",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "client-8",
+      "connectedAt": "2026-11-24T17:29:49Z",
+      "ipAddress": "10.0.2.252",
+      "macAddress": "02:00:00:00:00:08",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "client-9",
+      "connectedAt": "2026-11-27T10:02:05Z",
+      "ipAddress": "10.0.2.75",
+      "macAddress": "02:00:00:00:00:09",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "client-10",
+      "connectedAt": "2026-11-27T11:38:34Z",
+      "ipAddress": "10.0.2.195",
+      "macAddress": "02:00:00:00:00:0a",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRED",
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "client-11",
+      "connectedAt": "2026-11-27T11:39:17Z",
+      "ipAddress": "10.0.2.64",
+      "macAddress": "02:00:00:00:00:0b",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000016",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000017",
+      "name": "client-12",
+      "connectedAt": "2026-11-27T13:39:09Z",
+      "ipAddress": "10.0.2.143",
+      "macAddress": "02:00:00:00:00:0c",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000018",
+      "name": "client-13",
+      "connectedAt": "2026-11-28T02:54:40Z",
+      "ipAddress": "10.0.2.130",
+      "macAddress": "02:00:00:00:00:0d",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000019",
+      "name": "client-14",
+      "connectedAt": "2026-11-28T02:56:51Z",
+      "ipAddress": "10.0.2.168",
+      "macAddress": "02:00:00:00:00:0e",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "client-15",
+      "connectedAt": "2026-11-28T02:56:51Z",
+      "ipAddress": "10.0.2.13",
+      "macAddress": "02:00:00:00:00:0f",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000021",
+      "name": "client-16",
+      "connectedAt": "2026-11-28T16:09:45Z",
+      "ipAddress": "10.0.2.77",
+      "macAddress": "02:00:00:00:00:10",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000022",
+      "name": "client-17",
+      "connectedAt": "2026-11-28T16:30:12Z",
+      "ipAddress": "10.0.2.137",
+      "macAddress": "02:00:00:00:00:11",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000023",
+      "name": "client-18",
+      "connectedAt": "2026-11-28T19:00:55Z",
+      "ipAddress": "10.0.2.230",
+      "macAddress": "02:00:00:00:00:12",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000024",
+      "name": "client-19",
+      "connectedAt": "2026-11-28T19:30:13Z",
+      "ipAddress": "10.0.2.7",
+      "macAddress": "02:00:00:00:00:13",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000025",
+      "name": "client-20",
+      "connectedAt": "2026-11-28T20:20:48Z",
+      "ipAddress": "10.0.2.57",
+      "macAddress": "02:00:00:00:00:14",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000026",
+      "name": "client-21",
+      "connectedAt": "2026-11-28T22:10:14Z",
+      "ipAddress": "10.0.2.139",
+      "macAddress": "02:00:00:00:00:15",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000009",
+      "access": {
+        "type": "DEFAULT"
+      }
+    },
+    {
+      "type": "WIRELESS",
+      "id": "00000000-0000-4000-8000-000000000027",
+      "name": "client-22",
+      "connectedAt": "2026-11-28T23:51:44Z",
+      "ipAddress": "10.0.2.235",
+      "macAddress": "02:00:00:00:00:16",
+      "uplinkDeviceId": "00000000-0000-4000-8000-000000000004",
+      "access": {
+        "type": "DEFAULT"
+      }
+    }
+  ]
+}

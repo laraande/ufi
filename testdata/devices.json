@@ -1,0 +1,128 @@
+{
+  "offset": 0,
+  "limit": 200,
+  "count": 7,
+  "totalCount": 7,
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "macAddress": "02:00:00:00:00:17",
+      "ipAddress": "10.0.3.194",
+      "name": "device-1",
+      "model": "UniFi Dream Machine PRO SE",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "6.0.19",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "macAddress": "02:00:00:00:00:18",
+      "ipAddress": "10.0.2.88",
+      "name": "device-2",
+      "model": "AC LR",
+      "state": "OFFLINE",
+      "supported": true,
+      "firmwareVersion": "6.6.55",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "macAddress": "02:00:00:00:00:19",
+      "ipAddress": "10.0.2.63",
+      "name": "device-3",
+      "model": "US 8 60W",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.6.11",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "macAddress": "02:00:00:00:00:1a",
+      "ipAddress": "10.0.2.68",
+      "name": "device-4",
+      "model": "U7 Pro XGS",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "8.8.14",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "macAddress": "02:00:00:00:00:1b",
+      "ipAddress": "10.0.2.216",
+      "name": "device-5",
+      "model": "AC HD",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "6.8.2",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "radios"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000029",
+      "macAddress": "02:00:00:00:00:1c",
+      "ipAddress": "10.0.2.54",
+      "name": "device-6",
+      "model": "AC Pro",
+      "state": "OFFLINE",
+      "supported": true,
+      "firmwareVersion": "6.8.2",
+      "firmwareUpdatable": false,
+      "features": [
+        "accessPoint"
+      ],
+      "interfaces": [
+        "ports",
+        "radios"
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "macAddress": "02:00:00:00:00:1d",
+      "ipAddress": "10.0.2.203",
+      "name": "device-7",
+      "model": "USW Flex XG",
+      "state": "ONLINE",
+      "supported": true,
+      "firmwareVersion": "7.6.11",
+      "firmwareUpdatable": false,
+      "features": [
+        "switching"
+      ],
+      "interfaces": [
+        "ports"
+      ]
+    }
+  ]
+}
