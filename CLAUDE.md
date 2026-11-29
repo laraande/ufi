@@ -11,9 +11,13 @@ understand how the network is set up.
 - **No secrets in the repo.** The API key comes only from the `UNIFI_API_KEY`
   environment variable. Locally:
   `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>`.
-  `.env.tpl` holds only `op://` references.
-- **TLS:** the gateway uses a self-signed certificate. Pin it (fingerprint in
-  config). Do not use `InsecureSkipVerify`.
+  `.env.tpl` holds secrets only as `op://` references; non-secret values
+  (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
+- **TLS:** the gateway uses a self-signed certificate. It is pinned by the
+  SHA-256 of its leaf certificate (`UNIFI_CERT_SHA256`). `InsecureSkipVerify`
+  appears exactly once, in `unifi.PinnedTLSConfig`, always paired with the
+  `VerifyConnection` pin check (Go cannot run custom verification otherwise).
+  Never set it anywhere else and never without the pin.
 
 ## API facts (verified against the real gateway)
 - Base URL: `$UNIFI_HOST/proxy/network/integration/v1`
@@ -22,6 +26,10 @@ understand how the network is set up.
   with a default limit of 25. Use one generic pager.
 - Site-scoped endpoints take the site UUID (`sites/{id}/...`), not `"default"`.
 - Saved real responses are in `testdata/` (sites, devices, clients).
+
+## Toolchain
+- Go 1.27 (track the latest stable release; Go supports only the newest two).
+- golangci-lint v2, config in `.golangci.yml`.
 
 ## Layout
 - `internal/unifi`: typed client, pager, GET-only transport
