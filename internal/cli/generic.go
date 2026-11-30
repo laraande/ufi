@@ -185,11 +185,12 @@ func parseParams(raw []string, r *unifi.Resource) (url.Values, error) {
 }
 
 func showCmd(g *globals) *cobra.Command {
-	return &cobra.Command{
+	return alwaysJSON(&cobra.Command{
 		Use:   "show <resource> <id> [sub]",
 		Short: "Show one item in full (device ports and radios, network subnets, ...)",
 		Long: `Show one item of a resource as JSON. Detail objects are nested (ports,
-radios, IP configuration), so the output is always JSON.
+radios, IP configuration), so the output is always JSON (--json has no
+effect).
 
 Some resources have sub-reads, e.g. 'stats' for devices and 'references'
 for networks; 'ufi resources' lists them.`,
@@ -237,17 +238,17 @@ for networks; 'ufi resources' lists them.`,
 			}
 			return printRawJSON(g.app.Out, body)
 		},
-	}
+	}, g)
 }
 
 func getCmd(g *globals) *cobra.Command {
-	return &cobra.Command{
+	return alwaysJSON(&cobra.Command{
 		Use:   "get <path>",
 		Short: "GET any Integration API path and print the JSON",
 		Long: `Raw escape hatch: GET a path relative to /proxy/network/integration/v1
-and pretty-print the response. A leading "/" or "v1/" is optional, and a
-query string is allowed. "{siteId}" in the path is replaced with the
-selected site's id (see --site).
+and pretty-print the response, which is always JSON (--json has no effect).
+A leading "/" or "v1/" is optional, and a query string is allowed. "{siteId}"
+in the path is replaced with the selected site's id (see --site).
 
 Only GET is possible; the client refuses every other method.`,
 		Example: `  ufi get info
@@ -278,5 +279,5 @@ Only GET is possible; the client refuses every other method.`,
 			}
 			return printRawJSON(g.app.Out, body)
 		},
-	}
+	}, g)
 }

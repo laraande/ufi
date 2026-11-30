@@ -176,3 +176,27 @@ func TestStderrIsSanitized(t *testing.T) {
 		t.Errorf("line breaks lost: %q", r.err)
 	}
 }
+
+// Commands whose output is always JSON don't advertise --json as a switch,
+// but still accept it.
+func TestAlwaysJSONCommands(t *testing.T) {
+	t.Parallel()
+	flagLine := regexp.MustCompile(`(?m)^\s+--json\s`)
+	for _, c := range []string{"show", "get", "internal-get"} {
+		r := runEnv(t, nil, c, "--help")
+		if r.code != 0 || flagLine.MatchString(r.out) || !strings.Contains(r.out, "always JSON") {
+			t.Errorf("%s --help: code %d\n%s", c, r.code, r.out)
+		}
+	}
+	if r := runEnv(t, nil, "devices", "--help"); !flagLine.MatchString(r.out) {
+		t.Errorf("devices --help should list --json:\n%s", r.out)
+	}
+	srv := unifitest.New(t)
+	addSynthetic(srv)
+	for _, args := range [][]string{{"get", "info"}, {"get", "info", "--json"}} {
+		r := run(t, srv, args...)
+		if r.code != 0 || !json.Valid([]byte(r.out)) {
+			t.Errorf("%v: code %d\n%s%s", args, r.code, r.out, r.err)
+		}
+	}
+}
