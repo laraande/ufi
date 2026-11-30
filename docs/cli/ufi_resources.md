@@ -6,6 +6,7 @@ List everything ufi can read
 
 List every read-only resource of the UniFi Network Integration API
 (application version 11.0.97) that 'ufi list' and 'ufi show' understand.
+'ufi list' without a resource prints the same catalog.
 
 SCOPE is "site" for resources under a site, "global" otherwise. DETAIL means
 'ufi show <resource> <id>' works; SUBS are extra reads under an item, as in

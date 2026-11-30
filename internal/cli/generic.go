@@ -26,6 +26,7 @@ func resourcesCmd(g *globals) *cobra.Command {
 		Short:   "List everything ufi can read",
 		Long: `List every read-only resource of the UniFi Network Integration API
 (application version ` + unifi.APIVersion + `) that 'ufi list' and 'ufi show' understand.
+'ufi list' without a resource prints the same catalog.
 
 SCOPE is "site" for resources under a site, "global" otherwise. DETAIL means
 'ufi show <resource> <id>' works; SUBS are extra reads under an item, as in
@@ -95,8 +96,9 @@ func listCmd(g *globals) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list [resource]",
 		Short: "List any resource (networks, firewall policies, WANs, ...)",
-		Long: `List all items of a resource, following pagination. Run without an
-argument (or 'ufi resources') to see every resource.
+		Long: `List all items of a resource, following pagination. Without a resource,
+'ufi list' shows the same catalog as 'ufi resources': every resource ufi can
+list or show.
 
 Tables show a few useful columns; --json prints the API objects unchanged.
 Resources that are a single object rather than a list (info, *-ordering)
