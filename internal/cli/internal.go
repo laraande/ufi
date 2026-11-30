@@ -96,8 +96,8 @@ API's client objects unchanged, in API order.
 
 ` + internalNote,
 		Example: `  ufi traffic
-  ufi traffic chief                  # which switch port is "chief" on?
-  ufi traffic 192.168.1.241 --json`,
+  ufi traffic nas                    # which switch port is "nas" on?
+  ufi traffic 192.168.1.50 --json`,
 		Args: argsBetween(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -371,7 +371,6 @@ func healthDetail(h unifi.Health) string {
 func internalAPICmd(g *globals) *cobra.Command {
 	return alwaysJSON(&cobra.Command{
 		Use:     "internal-api <path>",
-		Aliases: []string{"internal-get"},
 		GroupID: internalGroup,
 		Short:   "GET a statistics path (s/{site}/stat/...) of the internal API",
 		Long: `Raw escape hatch for the internal API: GET a path relative to

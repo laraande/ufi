@@ -181,6 +181,11 @@ func cleanPath(p, basePath string) (string, url.Values, error) {
 			return "", nil, fmt.Errorf("%w %q: empty or badly escaped segment", ErrBadPath, p)
 		case dec == "." || dec == "..":
 			return "", nil, fmt.Errorf("%w %q: '.' and '..' segments are not allowed", ErrBadPath, p)
+		case strings.Contains(dec, ";"):
+			// Tomcat (behind the console's proxy) drops ";params" from a
+			// segment and then resolves "..", so "..;" would climb out of
+			// the API base. No API path needs a ';'.
+			return "", nil, fmt.Errorf("%w %q: ';' is not allowed in a path", ErrBadPath, p)
 		case strings.ContainsAny(dec, "/\\"):
 			// An encoded slash could be decoded by the gateway's proxy and
 			// walk out of the API base.

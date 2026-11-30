@@ -3,6 +3,8 @@ package cli_test
 import (
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -130,20 +132,112 @@ func TestConfigSummaryNamesFailures(t *testing.T) {
 	}
 }
 
-// The raw commands are api and internal-api; the old names still work.
+// The raw commands are api and internal-api; the pre-release names
+// get and internal-get are gone.
 func TestAPICommandNames(t *testing.T) {
 	t.Parallel()
 	srv := unifitest.New(t)
 	addSynthetic(srv)
-	a, b := run(t, srv, "api", "info"), run(t, srv, "get", "info")
-	if a.code != 0 || a.out != b.out || b.code != 0 {
-		t.Errorf("api vs get: %d/%d\n%s\n%s", a.code, b.code, a.out, b.out)
+	if r := run(t, srv, "api", "info"); r.code != 0 {
+		t.Errorf("api info: code %d: %s", r.code, r.err)
+	}
+	for _, old := range []string{"get", "internal-get"} {
+		if r := runEnv(t, nil, old, "x"); r.code != cli.ExitUsage {
+			t.Errorf("%s: code %d, want usage error", old, r.code)
+		}
 	}
 	help := runEnv(t, nil, "--help").out
-	if !strings.Contains(help, "\n  api ") || !strings.Contains(help, "\n  internal-api ") || strings.Contains(help, "\n  get ") {
-		t.Errorf("root help should list api and internal-api, not get:\n%s", help)
+	if !strings.Contains(help, "\n  api ") || !strings.Contains(help, "\n  internal-api ") {
+		t.Errorf("root help should list api and internal-api:\n%s", help)
 	}
-	if r := runEnv(t, nil, "internal-get", "--help"); r.code != 0 || !strings.Contains(r.out, "ufi internal-api <path>") {
-		t.Errorf("internal-get alias: code %d\n%s%s", r.code, r.out, r.err)
+}
+
+// --host can't send the key to an arbitrary host: it needs a pin or a CA
+// file, so a host with merely a public certificate fails verification.
+func TestHostNeedsPinOrCA(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	e := map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvAPIKey: unifitest.APIKey}
+	r := runEnv(t, e, "--host", srv.Config().Host.String(), "sites")
+	if r.code != cli.ExitUsage || !strings.Contains(r.err, "--host needs UFI_CERT_SHA256 or UFI_CA_FILE") {
+		t.Errorf("code %d\n%s", r.code, r.err)
+	}
+	if n := len(srv.Requests()); n != 0 {
+		t.Errorf("%d requests reached the --host server", n)
+	}
+	// Commands that send nothing still work, and config shows the problem.
+	r = runEnv(t, e, "--host", srv.Config().Host.String(), "config")
+	if !strings.Contains(r.out, "HOST ") || !strings.Contains(r.out, "--host needs UFI_CERT_SHA256 or UFI_CA_FILE") {
+		t.Errorf("config --host: code %d\n%s", r.code, r.out)
+	}
+	if r := runEnv(t, e, "--host", srv.Config().Host.String(), "completion", "zsh"); r.code != 0 {
+		t.Errorf("completion with --host: code %d\n%s", r.code, r.err)
+	}
+	if n := len(srv.Requests()); n != 0 {
+		t.Errorf("%d requests reached the --host server", n)
+	}
+	e[unifi.EnvCAFile] = srv.CAFile(t)
+	if r := runEnv(t, e, "--host", srv.Config().Host.String(), "sites"); r.code != 0 {
+		t.Errorf("with a CA file: code %d\n%s", r.code, r.err)
+	}
+}
+
+func TestCompletionShells(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{{"completion"}, {"completion", "nope"}, {"completion", "zsh", "extra"}, {"completion", "powershell"}} {
+		if r := runEnv(t, nil, args...); r.code != cli.ExitUsage {
+			t.Errorf("%v: code %d\n%s", args, r.code, r.err)
+		}
+	}
+	for _, sh := range []string{"bash", "zsh", "fish"} {
+		if r := runEnv(t, nil, "completion", sh); r.code != 0 || r.out == "" {
+			t.Errorf("completion %s: code %d", sh, r.code)
+		}
+	}
+}
+
+// ufi config catches a key command whose program doesn't exist, without
+// running anything.
+func TestConfigFindsMissingKeyProgram(t *testing.T) {
+	t.Parallel()
+	e := map[string]string{unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "no-such-secrets-tool get key"}
+	r := runEnv(t, e, "config")
+	if r.code != cli.ExitAPI || !strings.Contains(r.out, "program not found") || !strings.Contains(r.out, "unreadable") {
+		t.Errorf("code %d\n%s%s", r.code, r.out, r.err)
+	}
+}
+
+// networks and wifi take --filter, like the other list commands.
+func TestFilterOnNetworksAndWifi(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	addSynthetic(srv)
+	for _, c := range []string{"networks", "wifi"} {
+		r := run(t, srv, c, "--filter", "name.eq('x')")
+		if r.code != 0 {
+			t.Errorf("%s --filter: code %d: %s", c, r.code, r.err)
+		}
+	}
+	var filtered int
+	for _, req := range srv.Requests() {
+		if req.Query.Get("filter") == "name.eq('x')" {
+			filtered++
+		}
+	}
+	if filtered < 2 {
+		t.Errorf("filter reached the API %d times, want 2", filtered)
+	}
+}
+
+// A key program that exists but can't be run is not reported as missing.
+func TestConfigKeyProgramNotExecutable(t *testing.T) {
+	t.Parallel()
+	prog := filepath.Join(t.TempDir(), "getkey")
+	if err := os.WriteFile(prog, []byte("#!/bin/sh\necho k\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := runEnv(t, map[string]string{unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: prog}, "config")
+	if r.code != cli.ExitAPI || strings.Contains(r.out, "program not found") || !strings.Contains(r.out, "permission denied") {
+		t.Errorf("code %d\n%s", r.code, r.out)
 	}
 }

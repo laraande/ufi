@@ -8,56 +8,46 @@ hold new features and fixes.
 
 ## [Unreleased]
 
-The first release. It will become v0.1.0.
+The first release.
 
 ### Added
 
-- Read-only client for the UniFi Network Integration API: a transport that
-  allows only GET and HEAD, no redirects, and every API path validated.
-- Commands for sites, devices, clients, networks, WiFi and network usage, a
-  registry of all 41 GET endpoints of API 11.0.97 (`resources`, `list`,
-  `show`), and a raw `api` (alias `get`). Every command takes `--json`.
-- Commands on the undocumented internal API for traffic and port statistics
-  and site health (`traffic`, `ports`, `health`, `internal-api` (alias
-  `internal-get`)), limited to
-  statistics paths, with secret fields redacted.
-- Certificate verification: pin a self-signed console with
-  `UFI_CERT_SHA256`, or verify a CA-signed certificate against the system's
-  CAs or `UFI_CA_FILE`. There is no option to skip verification.
-- API key from exactly one of `UFI_API_KEY_COMMAND`, `UFI_API_KEY_FILE`,
-  `UFI_API_KEY` or the systemd credential `ufi-api-key`. The key is
-  fetched only when a command calls the console, and never stored or printed.
-- `ufi config` (and `--check`) to show and test the settings, `--host` to
-  override `UFI_HOST`, and `ufi version` / `--version` with the UniFi
-  Network versions ufi is built for and tested with.
-- `--debug` / `UFI_DEBUG=1` to log requests and the console's version.
-- Shell completion (`ufi completion bash|zsh|fish|powershell`), listed under
-  "Setup commands".
-- A Claude Code skill (`make skill`), generated CLI docs in `docs/cli`, and
+- A read-only command-line explorer for a UniFi console through the UniFi
+  Network Integration API (built for 11.0.97, tested with 11.0.104). Every
+  request goes through a transport that allows only GET and HEAD; redirects
+  and environment proxies are refused, and every API path is validated.
+- Commands for sites, devices, clients, networks (with subnets and DHCP),
+  WiFi broadcasts, and `network-usage` (each network's firewall zone, SSIDs
+  and policy counts).
+- `resources` and `list` for all 41 GET endpoints of the API, `show` for one
+  item in full (device ports and radios, statistics), and `api` for a raw
+  GET of any path.
+- Traffic and port statistics from the network app's undocumented internal
+  API: `traffic` (per-client bytes and the switch port or AP each client is
+  on), `ports` (link, clients, bytes, errors, drops, PoE), `health`, and a
+  raw `internal-api`. Limited to statistics paths, with secret fields
+  redacted.
+- Tables for people and `--json` for scripts and agents; `--filter` with
+  the API's filter syntax on `devices`, `clients`, `networks`, `wifi` and
+  `list`.
+- Certificate verification without an insecure option: pin the console's
+  self-signed certificate with `UFI_CERT_SHA256`, or verify a CA-signed one
+  against the system's CAs or `UFI_CA_FILE`. `--host` overrides `UFI_HOST`
+  and needs a pin or CA file.
+- The API key from exactly one of `UFI_API_KEY_COMMAND` (any password
+  manager or secrets agent), `UFI_API_KEY_FILE`, `UFI_API_KEY`, or the
+  systemd credential `ufi-api-key`. It is fetched only when a command calls
+  the console, and never stored, logged or printed.
+- `ufi config` (with `--check`) to show where each setting comes from and
+  test the whole setup; errors that say what to check and point to
+  `ufi config` or a command's `--help`.
+- `ufi version` / `--version` with the UniFi Network versions ufi is built
+  for and tested with; `config --check` notes an untested console version.
+- `--debug` / `UFI_DEBUG=1` to log requests and the console's version,
+  never the key.
+- Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network or
+  configuration) and 130 (interrupted).
+- Shell completion for bash, zsh and fish.
+- A Claude Code skill (`make skill`), CLI reference docs in `docs/cli`, and
   CI on Linux and macOS.
-- MIT license, and a README note that ufi is not affiliated with Ubiquiti.
-
-### Fixed
-
-- Network failures say what happened and what to check ("no response from
-  192.168.1.1 within 30s", "refused the connection", "cannot resolve",
-  "accepted the connection but did not complete the TLS handshake")
-  instead of raw Go errors.
-- Usage errors name what the command expects and point to its `--help`;
-  `ufi sites extra` no longer reports an "unknown command"; `ufi help nope`
-  exits 1. Settings errors from data commands point to `ufi config`.
-- `ufi config --check` names the settings that need attention, or says the
-  gateway check failed. `--json` gives `{ok, settings: [...]}` in check order, with `null`
-  for unset values.
-- Ctrl-C exits 130 with "ufi: interrupted".
-- A 401/403 hint no longer names `UFI_API_KEY` when the key came from
-  elsewhere; `--host` errors name `--host`; a host without `https://` gets a
-  suggestion.
-- Help for `networks` and `show` no longer recommends the `references`
-  sub-read, which returns 500 on 11.0.104.
-- Tables have no trailing spaces, zero rates show `0 b/s`, and rates use
-  `Mb/s` throughout. JSON no longer escapes `<`, `>` and `&`.
-- `--version` honors `--json`.
-- Help is accurate about `--json`: `show`, `api` and `internal-api` always
-  print JSON and no longer list `--json` as a switch, and `network-usage`,
-  `config` and `version` describe their JSON shapes.
+- MIT license. ufi is not affiliated with Ubiquiti.

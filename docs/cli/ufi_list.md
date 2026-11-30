@@ -8,7 +8,8 @@ List all items of a resource, following pagination. Without a resource,
 'ufi list' shows the same catalog as 'ufi resources': every resource ufi can
 list or show.
 
-Tables show a few useful columns; --json prints the API objects unchanged.
+Tables show a few useful columns; --json prints the API objects unchanged
+(without a resource: the catalog, as in 'ufi resources --json').
 Resources that are a single object rather than a list (info, *-ordering)
 are always printed as JSON.
 
@@ -45,7 +46,6 @@ ufi list [resource] [flags]
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
-  -v, --version            print ufi's version and exit (as JSON with --json)
 ```
 
 ### SEE ALSO

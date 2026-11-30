@@ -269,7 +269,7 @@ func TestConfigOutputLayout(t *testing.T) {
 			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyFile: "/run/secrets/ufi-api-key",
 		}},
 		{"config-ok", map[string]string{
-			unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "pass show unifi/api-key",
+			unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "/bin/echo not-a-real-key",
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

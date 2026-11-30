@@ -8,6 +8,10 @@ Generate the autocompletion script for ufi for the specified shell.
 See each sub-command's help for details on how to use the generated script.
 
 
+```
+ufi completion
+```
+
 ### Options
 
 ```
@@ -22,7 +26,6 @@ See each sub-command's help for details on how to use the generated script.
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
-  -v, --version            print ufi's version and exit (as JSON with --json)
 ```
 
 ### SEE ALSO
@@ -30,6 +33,5 @@ See each sub-command's help for details on how to use the generated script.
 * [ufi](ufi.md)	 - Read-only explorer for a UniFi network
 * [ufi completion bash](ufi_completion_bash.md)	 - Generate the autocompletion script for bash
 * [ufi completion fish](ufi_completion_fish.md)	 - Generate the autocompletion script for fish
-* [ufi completion powershell](ufi_completion_powershell.md)	 - Generate the autocompletion script for powershell
 * [ufi completion zsh](ufi_completion_zsh.md)	 - Generate the autocompletion script for zsh
 

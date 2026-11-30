@@ -5,12 +5,15 @@ Read-only explorer for a UniFi network
 ### Synopsis
 
 ufi is a read-only explorer for a UniFi console (Dream Machine) through the
-official UniFi Network Integration API (v1). It can never change anything:
-every request goes through a transport that only allows GET and HEAD.
+official UniFi Network Integration API (v1), plus traffic and port
+statistics from the network app's undocumented internal API. It can never
+change anything: every request goes through a transport that only allows
+GET and HEAD.
 
 Configuration comes from the environment:
 
-  UFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
+  UFI_HOST         console URL, e.g. https://192.168.1.1 (--host overrides
+                   it, and needs UFI_CERT_SHA256 or UFI_CA_FILE)
   UFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
                    for its self-signed default
   UFI_CA_FILE      or: PEM file of a private CA that signed it
@@ -31,10 +34,11 @@ Get the fingerprint of a self-signed console with:
   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
     | openssl x509 -noout -fingerprint -sha256
 
-Output is a table by default. --json prints JSON instead: the API's objects
-unchanged and in the API's order for data commands, and a shape of ufi's
-own, described in their help, for network-usage, ports, config and version.
-show, api and internal-api always print JSON.
+Output is a table by default. --json prints the API's objects unchanged
+(in API order) for data commands (sites, devices, clients, networks, wifi,
+list, traffic, health); a shape of ufi's own, described in each command's
+help, for network-usage, ports, resources, config and version; and show,
+api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 

@@ -100,7 +100,8 @@ func listCmd(g *globals) *cobra.Command {
 'ufi list' shows the same catalog as 'ufi resources': every resource ufi can
 list or show.
 
-Tables show a few useful columns; --json prints the API objects unchanged.
+Tables show a few useful columns; --json prints the API objects unchanged
+(without a resource: the catalog, as in 'ufi resources --json').
 Resources that are a single object rather than a list (info, *-ordering)
 are always printed as JSON.`,
 		Example: `  ufi list
@@ -246,9 +247,8 @@ Network 11.0.104; use 'ufi network-usage' instead.)`,
 
 func apiCmd(g *globals) *cobra.Command {
 	return alwaysJSON(&cobra.Command{
-		Use:     "api <path>",
-		Aliases: []string{"get"},
-		Short:   "GET any Integration API path (raw) and print the JSON",
+		Use:   "api <path>",
+		Short: "GET any Integration API path (raw) and print the JSON",
 		Long: `Raw escape hatch: GET a path relative to /proxy/network/integration/v1
 and pretty-print the response, which is always JSON (--json has no effect).
 A leading "/" or "v1/" is optional, and a query string is allowed. "{siteId}"

@@ -14,9 +14,9 @@ import (
 
 // Info describes this build.
 type Info struct {
-	Version  string `json:"version"`            // e.g. v0.1.0, a pseudo-version, or "dev"
-	Revision string `json:"revision,omitempty"` // git commit
-	Modified bool   `json:"modified,omitempty"` // built from a tree with uncommitted changes
+	Version  string `json:"version"`  // e.g. v0.1.0, a pseudo-version, or "dev"
+	Revision string `json:"revision"` // git commit, "" if unknown
+	Modified bool   `json:"modified"` // built from a tree with uncommitted changes
 	Go       string `json:"go"`
 	API      API    `json:"api"`
 }
@@ -69,6 +69,6 @@ func (i Info) String() string {
 	if len(meta) > 0 {
 		s += " (" + strings.Join(meta, ", ") + ")"
 	}
-	return s + fmt.Sprintf("\nUniFi Network Integration API: built for %s, tested with %s",
+	return s + fmt.Sprintf("\nUniFi Network: built for %s (Integration API spec), tested with %s",
 		i.API.BuiltFor, strings.Join(i.API.TestedWith, ", "))
 }

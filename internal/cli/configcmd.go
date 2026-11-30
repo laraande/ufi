@@ -120,6 +120,9 @@ gateway once (GET info) to prove the whole setup works.`,
 			}
 
 			host, err := unifi.HostFrom(getenv)
+			if err == nil {
+				err = g.hostOverrideError()
+			}
 			hostValue := strings.TrimSpace(getenv(unifi.EnvHost))
 			switch {
 			case g.host != "":
@@ -150,6 +153,8 @@ gateway once (GET info) to prove the whole setup works.`,
 			case srcErr != nil:
 			case src.Kind == unifi.KeyFromCommand && !check:
 				// Running the command could prompt; only --check does that.
+				// Checking that the program exists is safe.
+				keyStatus = src.Locate()
 			default:
 				key, keyStatus = src.Key(ctx)
 			}
@@ -161,7 +166,7 @@ gateway once (GET info) to prove the whole setup works.`,
 				keyValue = "-"
 			}
 			add("API KEY", keyValue, keyStatus)
-			if srcErr == nil && src.Kind == unifi.KeyFromCommand && !check {
+			if srcErr == nil && keyStatus == nil && src.Kind == unifi.KeyFromCommand && !check {
 				lines[len(lines)-1].Status = "not run (use --check)"
 			}
 

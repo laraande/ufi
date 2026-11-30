@@ -112,9 +112,17 @@ understand how the network is set up.
   `op` or `op run`.
 
 ## CLI conventions (Claude Code will use this tool too)
-- Human-readable tables by default; every command takes `--json`.
+- Human-readable tables by default; every command takes `--json`: the API's
+  objects unchanged for data commands, ufi's own documented shape for
+  network-usage, ports, resources, config and version; show, api and
+  internal-api always print JSON.
 - Useful `--help` text on every command, with examples.
-- Exit codes: 0 ok, 1 usage error, 2 API/auth error.
+- Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or
+  configuration error, 130 interrupted.
+- `--host` needs a pin or CA file (never system CAs alone), so it can't
+  send the API key to an arbitrary host. The skill tells Claude never to
+  pass it.
+- No `;` in API paths (Tomcat path parameters, "..;"), checked in cleanPath.
 
 ## Testing conventions
 - Tests go end to end through the real client and pinned TLS against

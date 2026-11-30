@@ -23,7 +23,7 @@ const (
 var (
 	statSta = []any{
 		map[string]any{ // client-3 in clients.json
-			"mac": "02:00:00:00:00:03", "hostname": "pi-chief", "ip": "10.0.2.241", "is_wired": true,
+			"mac": "02:00:00:00:00:03", "hostname": "pi-nas", "ip": "10.0.2.241", "is_wired": true,
 			"network": "Default", "sw_mac": officeSwitch, "sw_port": 2, "last_uplink_mac": officeSwitch,
 			"wired-tx_bytes": 5 << 30, "wired-rx_bytes": 300 << 20, "wired-tx_bytes-r": 125000.5, "wired-rx_bytes-r": 1500,
 		},
@@ -151,9 +151,9 @@ func TestTrafficMatching(t *testing.T) {
 	for _, tc := range []struct {
 		want, host string
 	}{
-		{"10.0.2.241", "pi-chief"},        // IP
-		{"02:00:00:00:00:03", "pi-chief"}, // MAC
-		{"chief", "pi-chief"},             // hostname substring
+		{"10.0.2.241", "pi-nas"},        // IP
+		{"02:00:00:00:00:03", "pi-nas"}, // MAC
+		{"nas", "pi-nas"},               // hostname substring
 		{"lab", "lab01"},
 	} {
 		r := run(t, srv, "traffic", tc.want, "--json")

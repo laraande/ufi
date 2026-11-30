@@ -85,11 +85,27 @@ type globals struct {
 }
 
 func (g *globals) client(ctx context.Context) (*unifi.Client, error) {
+	if err := g.hostOverrideError(); err != nil {
+		return nil, err
+	}
 	c, err := g.app.NewClient(ctx, g.getenv, g.timeout, g.clientOptions()...)
 	if err == nil && g.debugOn() {
 		g.logConsoleVersion(ctx, c)
 	}
 	return c, err
+}
+
+// hostOverrideError refuses --host without a pin or CA file. With only the
+// system's CAs, any host with a publicly trusted certificate would pass
+// verification and receive the API key, for example if an agent were
+// talked into passing --host. It is checked where a client is built, so
+// commands that send nothing (config without --check, completion) work.
+func (g *globals) hostOverrideError() error {
+	if g.host == "" || strings.TrimSpace(g.getenv(unifi.EnvCertSHA256)) != "" || strings.TrimSpace(g.getenv(unifi.EnvCAFile)) != "" {
+		return nil
+	}
+	return usagef("--host needs %s or %s: without a pin or a private CA, any host with a public certificate would receive the API key; set %s instead",
+		unifi.EnvCertSHA256, unifi.EnvCAFile, unifi.EnvHost)
 }
 
 // clientOptions are the options every client in this run gets.
@@ -167,12 +183,15 @@ func (g *globals) resolveSite(ctx context.Context, c *unifi.Client) (unifi.Site,
 }
 
 const rootLong = `ufi is a read-only explorer for a UniFi console (Dream Machine) through the
-official UniFi Network Integration API (v1). It can never change anything:
-every request goes through a transport that only allows GET and HEAD.
+official UniFi Network Integration API (v1), plus traffic and port
+statistics from the network app's undocumented internal API. It can never
+change anything: every request goes through a transport that only allows
+GET and HEAD.
 
 Configuration comes from the environment:
 
-  UFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
+  UFI_HOST         console URL, e.g. https://192.168.1.1 (--host overrides
+                   it, and needs UFI_CERT_SHA256 or UFI_CA_FILE)
   UFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
                    for its self-signed default
   UFI_CA_FILE      or: PEM file of a private CA that signed it
@@ -193,10 +212,11 @@ Get the fingerprint of a self-signed console with:
   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
     | openssl x509 -noout -fingerprint -sha256
 
-Output is a table by default. --json prints JSON instead: the API's objects
-unchanged and in the API's order for data commands, and a shape of ufi's
-own, described in their help, for network-usage, ports, config and version.
-show, api and internal-api always print JSON.
+Output is a table by default. --json prints the API's objects unchanged
+(in API order) for data commands (sites, devices, clients, networks, wifi,
+list, traffic, health); a shape of ufi's own, described in each command's
+help, for network-usage, ports, resources, config and version; and show,
+api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
@@ -270,7 +290,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	pf.BoolVar(&g.debug, "debug", false, "log each request and the console's version to stderr (or set "+EnvDebug+"=1); never logs the API key")
 
 	// A flag of our own rather than cobra's root.Version, so --json applies.
-	pf.BoolVarP(&g.showVersion, "version", "v", false, "print ufi's version and exit (as JSON with --json)")
+	root.Flags().BoolVarP(&g.showVersion, "version", "v", false, "print ufi's version and exit (as JSON with --json)")
 
 	root.AddCommand(
 		sitesCmd(g),
@@ -299,6 +319,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	root.SetHelpCommandGroupID(setupGroup)
 	root.SetCompletionCommandGroupID(setupGroup)
 	root.InitDefaultCompletionCmd() // now, so it shows in --help and docs/cli
+	tidyCompletion(root)
 	root.AddCommand(
 		trafficCmd(g),
 		portsCmd(g),
@@ -352,6 +373,34 @@ func isSetupError(err error) bool {
 		}
 	}
 	return false
+}
+
+// tidyCompletion limits shell completion to the supported platforms (bash,
+// zsh, fish; Windows is not supported, so no powershell) and makes wrong
+// arguments usage errors like everywhere else.
+func tidyCompletion(root *cobra.Command) {
+	for _, c := range root.Commands() {
+		if c.Name() != "completion" {
+			continue
+		}
+		for _, sub := range c.Commands() {
+			if sub.Name() == "powershell" {
+				c.RemoveCommand(sub)
+				continue
+			}
+			sub.Args = noArgs
+		}
+		c.Args = func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return usagef("unknown shell %q; use bash, zsh or fish", args[0])
+			}
+			return nil
+		}
+		c.DisableFlagsInUseLine = true
+		c.RunE = func(*cobra.Command, []string) error {
+			return usagef("completion needs a shell: bash, zsh or fish")
+		}
+	}
 }
 
 // helpCmd replaces cobra's help command, which prints the full usage and
