@@ -24,23 +24,37 @@ const (
 // App holds the dependencies of the command tree.
 type App struct {
 	// NewClient builds an API client. It is called only by commands that
-	// talk to the gateway, so --help works without any configuration.
-	NewClient func(timeout time.Duration) (*unifi.Client, error)
-	Out, Err  io.Writer
+	// talk to the gateway, so --help works without any configuration and
+	// the API key is never fetched for commands that don't need it.
+	NewClient func(ctx context.Context, timeout time.Duration) (*unifi.Client, error)
+	// Getenv looks up configuration variables ('ufi config' reads them).
+	Getenv   func(string) string
+	Out, Err io.Writer
 }
 
-// DefaultApp reads its configuration from the environment.
+// DefaultApp reads its configuration from the process environment.
 func DefaultApp() *App {
+	return EnvApp(os.Getenv, os.Stdout, os.Stderr)
+}
+
+// EnvApp reads its configuration through getenv. A key command's prompts
+// go to errOut.
+func EnvApp(getenv func(string) string, out, errOut io.Writer) *App {
 	return &App{
-		NewClient: func(timeout time.Duration) (*unifi.Client, error) {
-			cfg, err := unifi.ConfigFromEnv()
+		NewClient: func(ctx context.Context, timeout time.Duration) (*unifi.Client, error) {
+			cfg, src, err := unifi.Settings(getenv)
 			if err != nil {
+				return nil, err
+			}
+			src.Stderr = errOut
+			if cfg.APIKey, err = src.Key(ctx); err != nil {
 				return nil, err
 			}
 			return unifi.New(cfg, unifi.WithTimeout(timeout))
 		},
-		Out: os.Stdout,
-		Err: os.Stderr,
+		Getenv: getenv,
+		Out:    out,
+		Err:    errOut,
 	}
 }
 
@@ -63,8 +77,8 @@ type globals struct {
 	started bool // set once flag and argument parsing succeeded
 }
 
-func (g *globals) client() (*unifi.Client, error) {
-	return g.app.NewClient(g.timeout)
+func (g *globals) client(ctx context.Context) (*unifi.Client, error) {
+	return g.app.NewClient(ctx, g.timeout)
 }
 
 // siteID resolves --site, or the only site. A site that cannot be chosen
@@ -89,8 +103,17 @@ every request goes through a transport that only allows GET and HEAD.
 Configuration comes from the environment:
 
   UNIFI_HOST         console URL, e.g. https://192.168.1.1
-  UNIFI_API_KEY      API key (UniFi Network > Settings > Control Plane > Integrations)
   UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+
+and the API key (UniFi Network > Settings > Control Plane > Integrations)
+from exactly one of:
+
+  UNIFI_API_KEY          the key itself
+  UNIFI_API_KEY_FILE     a file that holds the key
+  UNIFI_API_KEY_COMMAND  a command that prints the key
+  the systemd credential "unifi-api-key", when none of these is set
+
+'ufi config' shows what is in use; 'ufi config --help' has the details.
 
 Get the fingerprint with:
 
@@ -104,8 +127,12 @@ site when there is exactly one.
 
 Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.`
 
-const rootExample = `  # With secrets from 1Password:
-  op run --env-file=.env.tpl -- ufi devices
+const rootExample = `  # Once: the gateway, its certificate, and where the key comes from
+  # (any password manager or secrets agent)
+  export UNIFI_HOST=https://192.168.1.1
+  export UNIFI_CERT_SHA256=<fingerprint>
+  export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
+  ufi config --check
 
   ufi sites
   ufi clients --json
@@ -162,6 +189,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		listCmd(g),
 		showCmd(g),
 		getCmd(g),
+		configCmd(g),
 	)
 	for _, c := range root.Commands() {
 		c.GroupID = integrationGroup

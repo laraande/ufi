@@ -8,9 +8,16 @@ understand how the network is set up.
 - **Read-only.** All HTTP goes through `internal/unifi`, which uses a custom
   `http.RoundTripper` that rejects any method except GET and HEAD. A test must prove
   that POST, PUT, PATCH and DELETE are rejected. Never add write calls.
-- **No secrets in the repo.** The API key comes only from the `UNIFI_API_KEY`
-  environment variable. Locally:
-  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>`.
+- **No secrets in the repo.** The API key comes from exactly one of
+  `UNIFI_API_KEY`, `UNIFI_API_KEY_FILE`, `UNIFI_API_KEY_COMMAND`, or else the
+  systemd credential `unifi-api-key` (`internal/unifi/keysource.go`). More
+  than one explicit source is an error. ufi never prompts, never stores or
+  caches the key, and never prints or logs it, nor a key command's output.
+  The key is fetched only by commands that call the gateway, after the host
+  and fingerprint are valid. Docs and examples stay neutral about the
+  secrets tool; 1Password is one example, never a requirement. The
+  maintainer runs locally with
+  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
   `.env.tpl` holds secrets only as `op://` references; non-secret values
   (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
 - **TLS:** the gateway uses a self-signed certificate. It is pinned by the
@@ -66,7 +73,7 @@ understand how the network is set up.
   GET endpoint. Add new endpoints to the registry, not as ad-hoc calls.
   `TestRegistryCoversSpec` must list every spec GET.
 - `internal/cli`: cobra commands (`sites`, `devices`, `clients`, `networks`,
-  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`; internal API:
+  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`, `config`; internal API:
   `traffic`, `ports`, `health`, `internal-get` in `internal.go`)
 - `cmd/ufi`: thin `main`
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
@@ -104,4 +111,4 @@ understand how the network is set up.
   on every PR (Linux). The test job also runs on macOS on pushes to main and
   manual runs. Actions are pinned to commit SHAs. Update the SHA and the
   version comment together.
-- Cloud sessions cannot reach the gateway or 1Password: work from `testdata/` only.
+- Cloud sessions cannot reach the gateway or the user's secrets: work from `testdata/` only.

@@ -7,6 +7,7 @@
 package unifi
 
 import (
+	"context"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -15,7 +16,7 @@ import (
 	"strings"
 )
 
-// Environment variable names read by ConfigFromEnv.
+// Environment variable names read by ConfigFromEnv (see also keysource.go).
 const (
 	EnvHost       = "UNIFI_HOST"
 	EnvAPIKey     = "UNIFI_API_KEY" //nolint:gosec // variable name, not a credential
@@ -26,7 +27,7 @@ const (
 // errors.Is.
 var (
 	ErrMissingHost        = errors.New(EnvHost + " is not set")
-	ErrMissingKey         = errors.New(EnvAPIKey + " is not set")
+	ErrMissingKey         = errors.New("no API key source is set")
 	ErrMissingFingerprint = errors.New(EnvCertSHA256 + " is not set")
 	ErrBadHost            = errors.New(EnvHost + " is invalid")
 	ErrBadFingerprint     = errors.New(EnvCertSHA256 + " is invalid")
@@ -42,41 +43,57 @@ type Config struct {
 	CertSHA256 []byte
 }
 
-// ConfigFromEnv reads UNIFI_HOST, UNIFI_API_KEY and UNIFI_CERT_SHA256.
-func ConfigFromEnv() (Config, error) {
-	return ConfigFrom(os.Getenv)
+// ConfigFromEnv reads the configuration from the process environment.
+func ConfigFromEnv(ctx context.Context) (Config, error) {
+	return ConfigFrom(ctx, os.Getenv)
 }
 
-// ConfigFrom builds a Config using getenv to look up variables.
-func ConfigFrom(getenv func(string) string) (Config, error) {
-	var cfg Config
-
-	rawHost := strings.TrimSpace(getenv(EnvHost))
-	if rawHost == "" {
-		return cfg, fmt.Errorf("%w (example: https://192.168.1.1)", ErrMissingHost)
-	}
-	host, err := ParseHost(rawHost)
+// ConfigFrom builds a Config using getenv to look up variables. The API key
+// comes from the source ResolveKeySource picks, and it is read last, so a
+// missing host or fingerprint never triggers a secrets prompt.
+func ConfigFrom(ctx context.Context, getenv func(string) string) (Config, error) {
+	cfg, src, err := Settings(getenv)
 	if err != nil {
 		return cfg, err
+	}
+	cfg.APIKey, err = src.Key(ctx)
+	return cfg, err
+}
+
+// Settings reads the host, the fingerprint and the key source, without
+// reading the key.
+func Settings(getenv func(string) string) (Config, KeySource, error) {
+	var cfg Config
+	host, err := HostFrom(getenv)
+	if err != nil {
+		return cfg, KeySource{}, err
 	}
 	cfg.Host = host
-
-	cfg.APIKey = strings.TrimSpace(getenv(EnvAPIKey))
-	if cfg.APIKey == "" {
-		return cfg, fmt.Errorf("%w (create one in UniFi Network: Settings > Control Plane > Integrations)", ErrMissingKey)
+	if cfg.CertSHA256, err = FingerprintFrom(getenv, host); err != nil {
+		return cfg, KeySource{}, err
 	}
+	src, err := ResolveKeySource(getenv)
+	return cfg, src, err
+}
 
+// HostFrom reads and validates UNIFI_HOST.
+func HostFrom(getenv func(string) string) (*url.URL, error) {
+	rawHost := strings.TrimSpace(getenv(EnvHost))
+	if rawHost == "" {
+		return nil, fmt.Errorf("%w (example: https://192.168.1.1)", ErrMissingHost)
+	}
+	return ParseHost(rawHost)
+}
+
+// FingerprintFrom reads and validates UNIFI_CERT_SHA256. host, if known,
+// makes the hint for a missing value a ready-to-run command.
+func FingerprintFrom(getenv func(string) string, host *url.URL) ([]byte, error) {
 	rawFP := strings.TrimSpace(getenv(EnvCertSHA256))
 	if rawFP == "" {
-		return cfg, fmt.Errorf("%w; get the gateway's certificate fingerprint with:\n\n  %s\n\nand set %s to the hex value (colons are fine)",
+		return nil, fmt.Errorf("%w; get the gateway's certificate fingerprint with:\n\n  %s\n\nand set %s to the hex value (colons are fine)",
 			ErrMissingFingerprint, FingerprintCommand(host), EnvCertSHA256)
 	}
-	fp, err := ParseFingerprint(rawFP)
-	if err != nil {
-		return cfg, err
-	}
-	cfg.CertSHA256 = fp
-	return cfg, nil
+	return ParseFingerprint(rawFP)
 }
 
 // ParseHost validates an https URL with no path beyond "/".

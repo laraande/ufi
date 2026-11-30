@@ -11,8 +11,17 @@ every request goes through a transport that only allows GET and HEAD.
 Configuration comes from the environment:
 
   UNIFI_HOST         console URL, e.g. https://192.168.1.1
-  UNIFI_API_KEY      API key (UniFi Network > Settings > Control Plane > Integrations)
   UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+
+and the API key (UniFi Network > Settings > Control Plane > Integrations)
+from exactly one of:
+
+  UNIFI_API_KEY          the key itself
+  UNIFI_API_KEY_FILE     a file that holds the key
+  UNIFI_API_KEY_COMMAND  a command that prints the key
+  the systemd credential "unifi-api-key", when none of these is set
+
+'ufi config' shows what is in use; 'ufi config --help' has the details.
 
 Get the fingerprint with:
 
@@ -33,8 +42,12 @@ ufi [flags]
 ### Examples
 
 ```
-  # With secrets from 1Password:
-  op run --env-file=.env.tpl -- ufi devices
+  # Once: the gateway, its certificate, and where the key comes from
+  # (any password manager or secrets agent)
+  export UNIFI_HOST=https://192.168.1.1
+  export UNIFI_CERT_SHA256=<fingerprint>
+  export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
+  ufi config --check
 
   ufi sites
   ufi clients --json
@@ -58,6 +71,7 @@ ufi [flags]
 ### SEE ALSO
 
 * [ufi clients](ufi_clients.md)	 - List connected clients
+* [ufi config](ufi_config.md)	 - Show where ufi gets its settings and API key, and test them
 * [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
 * [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON
 * [ufi health](ufi_health.md)	 - Site health: status and throughput of WAN, internet, LAN, WiFi, VPN
