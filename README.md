@@ -5,6 +5,8 @@ UniFi consoles), built on the official
 [UniFi Network Integration API](https://developer.ui.com/network/v11.0.97/gettingstarted).
 It is meant for a person, or Claude Code, who wants to understand how the
 network is set up: devices, clients, VLANs, SSIDs, firewall zones and policies.
+A few commands also read traffic and port statistics from the network app's
+undocumented internal API (see [Internal API commands](#internal-api-commands)).
 
 ## Read-only by construction
 
@@ -83,6 +85,29 @@ approve the first use of the key.
 | `ufi show <resource> <id> [sub]` | One item as JSON, e.g. device ports and radios, `stats`, network `references` |
 | `ufi get <path>` | Raw GET of any Integration API path; `{siteId}` is filled in |
 
+### Internal API commands
+
+The Integration API has no traffic data: no byte counters on clients, no
+per-port counters, and no way to see which switch port a client is on. These
+commands read that from the network app's classic internal API
+(`/proxy/network/api/s/<site>/...`). That API is **undocumented and
+version-dependent**: it has no published spec and its fields can change with
+any UniFi Network release. Verified on Network 11.0.104.
+
+| Command | What it shows |
+|---|---|
+| `ufi traffic [client]` | Clients, busiest first: bytes and current rate, and the switch port or AP/SSID each is on. `ufi traffic <name or IP>` shows which port a host is on |
+| `ufi ports [device]` | Every switch and gateway port: link speed, wired clients on it, bytes, errors, drops, PoE |
+| `ufi health` | Status and throughput of WAN, internet (latency, speed test), LAN, WiFi and VPN |
+| `ufi internal-get <path>` | Raw GET of an internal statistics path (`s/{site}/stat/...`); `{site}` becomes the site's internal reference |
+
+They use the same API key, the same GET-only transport and the same pinned
+TLS. Only statistics paths (`s/<site>/stat/...`) are allowed: configuration
+paths (`rest/...`) hold WiFi passphrases and other credentials. Secret fields
+in any internal API response (`x_authkey`, `x_passphrase`, tokens, passwords,
+keys) are replaced with `REDACTED` before ufi prints or uses them. ufi never logs in with a username and password, so endpoints that need
+POST, such as historical reports (`stat/report/*`), are not available.
+
 Every command takes `--json`, which prints the API's objects unchanged.
 Commands that work on a site use `--site` (id, name or internal reference),
 or the only site when there is exactly one. List commands take
@@ -103,7 +128,8 @@ The full reference is in [`docs/cli/`](docs/cli/ufi.md) (generated from `--help`
 
 The Integration API has no endpoints for routes, port forwards, DHCP leases,
 switch port profiles, events or alarms, or historical statistics. ufi can't
-show those.
+show those. Current traffic counters are available through the
+[internal API commands](#internal-api-commands); history is not.
 
 On UniFi Network 11.0.104, `GET sites/{siteId}/networks/{id}/references`
 returns `500 api.unexpected-error` for every network. This is a gateway bug.
@@ -127,6 +153,13 @@ them directly too:
 
 - `testdata/*.json` are scrubbed real responses. To refresh them, save real
   responses to `testdata/raw/` (gitignored) and run
-  `python3 scripts/scrub_fixtures.py`.
+  `python3 scripts/scrub_fixtures.py`. Name internal API captures
+  `internal-clients.json` (`stat/sta`), `internal-devices.json`
+  (`stat/device`) and `internal-health.json` (`stat/health`). The script
+  replaces MACs, IPv4/IPv6 addresses, ids, names, SSIDs, serials, location
+  and ISP details, and redacts device keys and tokens. It then lists every
+  string it left alone, so you can check them by eye.
 - Resources without fixtures are tested with small synthetic objects shaped
-  after the API spec. These live in test code.
+  after the API spec. These live in test code. The internal API commands are
+  tested the same way, with data shaped after real `stat/sta`, `stat/device`
+  and `stat/health` responses.

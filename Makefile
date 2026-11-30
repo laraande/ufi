@@ -38,6 +38,7 @@ tidy: ## Tidy go.mod and go.sum
 
 check: tidy test lint ## Everything CI checks
 	go vet ./...
+	go build -o /dev/null ./cmd/ufi
 	git diff --exit-code go.mod go.sum
 
 run: ## Run against the gateway: make run ARGS="devices --json"

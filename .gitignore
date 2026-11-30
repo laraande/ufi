@@ -3,3 +3,5 @@
 /ufi
 /dist/
 testdata/raw/
+__pycache__/
+*.pyc

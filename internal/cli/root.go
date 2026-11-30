@@ -70,14 +70,16 @@ func (g *globals) client() (*unifi.Client, error) {
 // siteID resolves --site, or the only site. A site that cannot be chosen
 // is a usage error: the fix is to pass (a different) --site.
 func (g *globals) siteID(ctx context.Context, c *unifi.Client) (string, error) {
+	s, err := g.resolveSite(ctx, c)
+	return s.ID, err
+}
+
+func (g *globals) resolveSite(ctx context.Context, c *unifi.Client) (unifi.Site, error) {
 	s, err := c.ResolveSite(ctx, g.site)
 	if errors.Is(err, unifi.ErrSiteSelection) {
-		return "", usageError{err}
+		return unifi.Site{}, usageError{err}
 	}
-	if err != nil {
-		return "", err
-	}
-	return s.ID, nil
+	return s, err
 }
 
 const rootLong = `ufi is a read-only explorer for a UniFi console (Dream Machine) through the
@@ -120,6 +122,8 @@ func NewRootCmd(app *App) *cobra.Command {
 	return root
 }
 
+const integrationGroup = "integration"
+
 func newRoot(app *App) (*cobra.Command, *globals) {
 	g := &globals{app: app}
 	root := &cobra.Command{
@@ -158,6 +162,20 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		listCmd(g),
 		showCmd(g),
 		getCmd(g),
+	)
+	for _, c := range root.Commands() {
+		c.GroupID = integrationGroup
+	}
+	root.AddGroup(
+		&cobra.Group{ID: integrationGroup, Title: "Integration API commands:"},
+		&cobra.Group{ID: internalGroup, Title: "Internal API commands (undocumented, may change with any Network release):"},
+	)
+	root.SetHelpCommandGroupID(integrationGroup)
+	root.AddCommand(
+		trafficCmd(g),
+		portsCmd(g),
+		healthCmd(g),
+		internalGetCmd(g),
 	)
 	return root, g
 }

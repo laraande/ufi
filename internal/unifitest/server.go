@@ -128,8 +128,15 @@ func Error(w http.ResponseWriter, status int, code, msg string) {
 	})
 }
 
+// InternalPrefix marks paths of the classic API (unifi.InternalBasePath) in
+// Handle, SetObject and Requests, e.g. InternalPrefix+"s/default/stat/sta".
+const InternalPrefix = "internal:"
+
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	rel, ok := strings.CutPrefix(r.URL.EscapedPath(), unifi.BasePath+"/")
+	if irel, internal := strings.CutPrefix(r.URL.EscapedPath(), unifi.InternalBasePath+"/"); internal {
+		rel, ok = InternalPrefix+irel, true
+	}
 	s.mu.Lock()
 	s.requests = append(s.requests, Request{Method: r.Method, Path: rel, Query: r.URL.Query()})
 	h := s.handlers[rel]

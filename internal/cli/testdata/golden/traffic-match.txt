@@ -1,0 +1,2 @@
+NAME      IP          NETWORK  VIA                   TX       RX         TX RATE   RX RATE    MAC
+client-3  10.0.2.241  Default  Office Switch port 2  5.0 GiB  300.0 MiB  1.0 Mb/s  12.0 kb/s  02:00:00:00:00:03
