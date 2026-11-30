@@ -1,0 +1,60 @@
+# GoReleaser builds the release binaries, archives, .deb packages and
+# checksums when a v* tag is pushed (.github/workflows/release.yml). CI runs
+# `goreleaser check` and a snapshot build on every PR.
+#
+# The version is not passed as an ldflag: Go stamps it from the git tag into
+# the binary (internal/version), as for every other build.
+version: 2
+
+project_name: ufi
+
+builds:
+  - id: ufi
+    main: ./cmd/ufi
+    binary: ufi
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: [-s -w]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: ufi
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md, CHANGELOG.md]
+
+nfpms:
+  - id: ufi
+    package_name: ufi
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [deb]
+    bindir: /usr/bin
+    vendor: laraande
+    homepage: https://github.com/laraande/ufi
+    maintainer: laraande <666295+laraande@users.noreply.github.com>
+    description: Read-only command-line explorer for a UniFi network.
+    license: MIT
+    section: net
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/ufi/copyright
+      - src: README.md
+        dst: /usr/share/doc/ufi/README.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+# Release notes come from CHANGELOG.md (--release-notes in the workflow).
+changelog:
+  disable: true
+
+release:
+  github:
+    owner: laraande
+    name: ufi
+  draft: false
+  prerelease: auto
