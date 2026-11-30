@@ -21,7 +21,7 @@ See https://developer.ui.com/network/v11.0.97/filtering`
 // siteRun resolves the client and site, then calls fn.
 func siteRun(g *globals, fn func(ctx context.Context, c *unifi.Client, siteID string) error) func(*cobra.Command, []string) error {
 	return func(cmd *cobra.Command, _ []string) error {
-		c, err := g.client()
+		c, err := g.client(cmd.Context())
 		if err != nil {
 			return err
 		}
@@ -46,7 +46,7 @@ reference shown here.`,
   ufi sites --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}

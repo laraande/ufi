@@ -101,7 +101,7 @@ API's client objects unchanged, in API order.
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -195,7 +195,7 @@ the API's port object unchanged.
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -319,7 +319,7 @@ last speed test (down/up); for wan, the WAN IP.
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -397,7 +397,7 @@ that need POST (such as stat/report) are not available.
 				return usageError{err}
 			}
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}

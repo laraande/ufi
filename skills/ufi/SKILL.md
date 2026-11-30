@@ -99,6 +99,10 @@ e.g. `--filter "state.eq('OFFLINE')"` (strings in single quotes).
   chosen). Fix the command.
 - Exit 2: API, auth, TLS or config error. Report it to the user and stop;
   don't retry in a loop. A request id in the message helps Ubiquiti support.
-- `UNIFI_HOST is not set` (or `UNIFI_API_KEY`) means the alias isn't loaded in
-  this shell (the binary ran without `op run`). Ask the user to restart
-  Claude Code or run `source ~/.zshrc`.
+- `UNIFI_HOST is not set`, `no API key source is set` or `cannot read API
+  key`: run `ufi config` to see which setting is missing or which key source
+  failed, and tell the user. Usually their shell profile or alias isn't
+  loaded (they may need to restart Claude Code). Never ask the user to paste
+  the API key into the conversation, and never set it yourself.
+- `more than one API key source is set`: tell the user which variables
+  `ufi config` names; they should keep only one.

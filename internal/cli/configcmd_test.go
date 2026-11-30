@@ -1,0 +1,145 @@
+package cli_test
+
+import (
+	"bytes"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/laraande/ufi/internal/cli"
+	"github.com/laraande/ufi/internal/unifi"
+	"github.com/laraande/ufi/internal/unifitest"
+)
+
+// runEnv runs ufi with configuration from env, the way the real binary
+// reads it, against srv's pinned TLS server.
+func runEnv(t *testing.T, env map[string]string, args ...string) result {
+	t.Helper()
+	var out, errb bytes.Buffer
+	app := cli.EnvApp(func(k string) string { return env[k] }, &out, &errb)
+	code := cli.Execute(t.Context(), app, args)
+	return result{out.String(), errb.String(), code}
+}
+
+func serverEnv(srv *unifitest.Server) map[string]string {
+	cfg := srv.Config()
+	return map[string]string{
+		unifi.EnvHost:       cfg.Host.String(),
+		unifi.EnvCertSHA256: hex.EncodeToString(cfg.CertSHA256),
+	}
+}
+
+func TestConfigCommand(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	srv.SetObject("info", map[string]any{"applicationVersion": "11.0.104"})
+	runs := filepath.Join(t.TempDir(), "runs")
+
+	with := func(extra map[string]string) map[string]string {
+		m := serverEnv(srv)
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+	countingCmd := `/bin/sh -c 'echo run >> "$1"; echo approve >&2; echo ` + unifitest.APIKey + `' sh ` + runs
+
+	// The key command is not run without --check, and its arguments are
+	// not shown.
+	r := runEnv(t, with(map[string]string{unifi.EnvAPIKeyCommand: countingCmd}), "config")
+	if r.code != 0 || !strings.Contains(r.out, "/bin/sh + 4 arguments") || strings.Contains(r.out, runs) ||
+		!strings.Contains(r.out, "not run (use --check)") {
+		t.Errorf("config: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	if _, err := os.Stat(runs); err == nil {
+		t.Error("ufi config ran the key command without --check")
+	}
+
+	// --check runs it exactly once and calls the gateway.
+	r = runEnv(t, with(map[string]string{unifi.EnvAPIKeyCommand: countingCmd}), "config", "--check")
+	if r.code != 0 || !strings.Contains(r.out, "GET info (UniFi Network 11.0.104)") || !strings.Contains(r.err, "approve") {
+		t.Errorf("config --check: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	if b, _ := os.ReadFile(runs); string(b) != "run\n" {
+		t.Errorf("key command ran %d times, want 1", strings.Count(string(b), "run"))
+	}
+
+	// The key is never printed, in tables or JSON.
+	for _, args := range [][]string{{"config"}, {"config", "--check"}, {"config", "--json"}} {
+		r := runEnv(t, with(map[string]string{unifi.EnvAPIKey: unifitest.APIKey}), args...)
+		if r.code != 0 || strings.Contains(r.out+r.err, unifitest.APIKey) {
+			t.Errorf("%v: code %d, key printed or failed:\n%s%s", args, r.code, r.out, r.err)
+		}
+	}
+
+	r = runEnv(t, with(map[string]string{unifi.EnvAPIKey: unifitest.APIKey}), "config", "--json")
+	var m map[string]struct{ Value, Status string }
+	if err := json.Unmarshal([]byte(r.out), &m); err != nil || m["api_key"].Value != "UNIFI_API_KEY" || m["host"].Status != "ok" {
+		t.Errorf("json: %v %+v", err, m)
+	}
+
+	// A wrong key fails the gateway check (exit 2) without printing the key.
+	r = runEnv(t, with(map[string]string{unifi.EnvAPIKey: "wrong-key"}), "config", "--check")
+	if r.code != cli.ExitAPI || !strings.Contains(r.out, "401") || strings.Contains(r.out+r.err, "wrong-key") {
+		t.Errorf("wrong key: code %d\n%s%s", r.code, r.out, r.err)
+	}
+}
+
+func TestConfigCommandProblems(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		env  map[string]string
+		want []string
+	}{
+		{"nothing set", nil, []string{"UNIFI_HOST is not set", "no API key source is set"}},
+		{"two sources", map[string]string{
+			unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: strings.Repeat("ab", 32),
+			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyCommand: "x",
+		}, []string{"UNIFI_API_KEY and UNIFI_API_KEY_COMMAND"}},
+		{"check skips gateway", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvAPIKey: "k"},
+			[]string{"UNIFI_CERT_SHA256 is not set", "skipped"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := runEnv(t, tc.env, "config", "--check")
+			if r.code != cli.ExitAPI {
+				t.Errorf("code %d, want %d", r.code, cli.ExitAPI)
+			}
+			for _, w := range tc.want {
+				if !strings.Contains(r.out, w) {
+					t.Errorf("want %q in:\n%s", w, r.out)
+				}
+			}
+		})
+	}
+}
+
+// Commands that don't talk to the gateway never fetch the key, so they
+// never trigger a secrets prompt.
+func TestKeyFetchedOnlyWhenNeeded(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	runs := filepath.Join(t.TempDir(), "runs")
+	e := serverEnv(srv)
+	e[unifi.EnvAPIKeyCommand] = `/bin/sh -c 'echo run >> "$1"; echo ` + unifitest.APIKey + `' sh ` + runs
+
+	for _, args := range [][]string{{"--help"}, {"resources"}, {"list"}, {"devices", "--help"}, {"show", "nope", "x"}, {"get", "../x"}} {
+		r := runEnv(t, e, args...)
+		if r.code == cli.ExitAPI {
+			t.Errorf("%v: code %d: %s", args, r.code, r.err)
+		}
+	}
+	if _, err := os.Stat(runs); err == nil {
+		t.Fatal("a command that doesn't call the gateway ran the key command")
+	}
+	if r := runEnv(t, e, "sites"); r.code != 0 {
+		t.Fatalf("sites: code %d: %s", r.code, r.err)
+	}
+	if b, _ := os.ReadFile(runs); string(b) != "run\n" {
+		t.Errorf("sites ran the key command %d times, want 1", strings.Count(string(b), "run"))
+	}
+}

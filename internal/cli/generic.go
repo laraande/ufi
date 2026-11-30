@@ -125,7 +125,7 @@ are always printed as JSON.`,
 				return usagef("--filter only applies to list resources; %s is a single object", r.Name)
 			}
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -219,7 +219,7 @@ for networks; 'ufi resources' lists them.`,
 				return usageError{err}
 			}
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}
@@ -261,7 +261,7 @@ Only GET is possible; the client refuses every other method.`,
 				return usageError{err}
 			}
 			ctx := cmd.Context()
-			c, err := g.client()
+			c, err := g.client(cmd.Context())
 			if err != nil {
 				return err
 			}

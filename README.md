@@ -30,23 +30,71 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
 
    Any format works: with or without colons, and with or without the
    `sha256 Fingerprint=` prefix.
-3. **Environment:** copy `.env.example.tpl` to `.env.tpl` (it's gitignored) and
-   fill it in. Secrets go in as `op://` 1Password references. Non-secret
-   values can be literals:
+3. **Host and fingerprint:** set `UNIFI_HOST=https://<gateway-ip>` and
+   `UNIFI_CERT_SHA256=<fingerprint>`. They aren't secret.
+4. **API key:** give ufi the key one of the ways in
+   [Supplying the API key](#supplying-the-api-key).
+5. **Check and run:**
 
    ```sh
-   UNIFI_API_KEY=op://<vault>/<item>/credential
-   UNIFI_HOST=https://<gateway-ip>
-   UNIFI_CERT_SHA256=<fingerprint>
+   go install ./cmd/ufi    # into ~/go/bin; or: make install
+   ufi config --check      # shows where each setting comes from and calls the gateway once
+   ufi devices
    ```
 
-4. **Run:**
+## Supplying the API key
 
-   ```sh
-   make run ARGS=devices        # = op run --env-file=.env.tpl -- go run ./cmd/ufi devices
-   # or install it: make install (into $(go env GOPATH)/bin, usually ~/go/bin)
-   op run --env-file=.env.tpl -- ufi devices
-   ```
+ufi reads the key from exactly one of these. Setting more than one is an
+error, so a forgotten variable can't silently win. ufi never stores, caches
+or prints the key, and `ufi config` shows which source is in use.
+
+| Source | Example |
+|---|---|
+| `UNIFI_API_KEY`: the key itself | `op run --env-file=.env.tpl -- ufi devices` |
+| `UNIFI_API_KEY_FILE`: a file holding the key | `UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key` |
+| `UNIFI_API_KEY_COMMAND`: a command that prints the key | `UNIFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'` |
+| systemd credential `unifi-api-key`, used when none of the above is set | `LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key` |
+
+**A command** (password managers, secrets agents): ufi runs it only when
+it needs to talk to the gateway, without a shell. Quotes work; `$VARS`,
+pipes and globs don't, so write `sh -c '...'` if you need them. The
+command's stdin and stderr are passed through, so it can prompt ("approve
+on your Mac", Touch ID). It must print only the key on stdout. It has 60
+seconds, or `UNIFI_API_KEY_COMMAND_TIMEOUT` (e.g. `90s`). Errors show its
+exit status, never its output. Examples:
+
+```sh
+UNIFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'   # 1Password
+UNIFI_API_KEY_COMMAND='pass show unifi/api-key'                 # pass
+UNIFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'   # macOS Keychain
+```
+
+**1Password with `op run`** keeps working: copy `.env.example.tpl` to
+`.env.tpl` (gitignored), put `UNIFI_API_KEY=op://<vault>/<item>/credential`
+in it, and run `op run --env-file=.env.tpl -- ufi devices` (or
+`make run ARGS=devices`).
+
+**A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
+load it as a credential. systemd decrypts it into a private file only that
+service can read, and ufi finds it there:
+
+```sh
+sudo mkdir -p /etc/credstore.encrypted
+systemd-ask-password -n "UniFi API key:" \
+  | sudo systemd-creds encrypt --name=unifi-api-key - /etc/credstore.encrypted/unifi-api-key
+```
+
+```ini
+[Service]
+LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key
+Environment=UNIFI_HOST=https://192.168.1.1
+Environment=UNIFI_CERT_SHA256=<fingerprint>
+ExecStart=/usr/local/bin/ufi health --json
+```
+
+To try it without writing a unit:
+`sudo systemd-run --wait --pipe -p LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key -E UNIFI_HOST=... -E UNIFI_CERT_SHA256=... /usr/local/bin/ufi config --check`.
+CI runs the same check with `LoadCredential=` on every PR.
 
 ## Using ufi from Claude Code
 
@@ -60,15 +108,17 @@ make install   # binary into ~/go/bin
 make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it current)
 ```
 
-The skill expects a `ufi` shell alias that wraps `op run`, for example in
+The skill only needs a `ufi` command that works. The simplest way is to
+export `UNIFI_HOST`, `UNIFI_CERT_SHA256` and `UNIFI_API_KEY_COMMAND` in
+your shell profile. Or use an alias that wraps `op run`, for example in
 `~/.zshrc`:
 
 ```sh
 alias ufi='op run --env-file=$HOME/github/laraande/ufi/.env.tpl -- $HOME/go/bin/ufi'
 ```
 
-Restart Claude Code after adding the alias. 1Password still asks you to
-approve the first use of the key.
+Restart Claude Code after changing your profile. Your password manager may
+still ask you to approve the first use of the key.
 
 ## Commands
 

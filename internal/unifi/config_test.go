@@ -43,7 +43,8 @@ func TestConfigFrom(t *testing.T) {
 		{"http host", with(unifi.EnvHost, "http://10.0.0.1"), unifi.ErrBadHost, ""},
 		{"bare ip", with(unifi.EnvHost, "10.0.0.1"), unifi.ErrBadHost, ""},
 		{"host with path", with(unifi.EnvHost, "https://10.0.0.1/proxy"), unifi.ErrBadHost, ""},
-		{"missing key", with(unifi.EnvAPIKey, " "), unifi.ErrMissingKey, ""},
+		{"missing key", with(unifi.EnvAPIKey, " "), unifi.ErrMissingKey, "UNIFI_API_KEY_COMMAND"},
+		{"two key sources", with(unifi.EnvAPIKeyFile, "/k"), unifi.ErrKeyConflict, "UNIFI_API_KEY and UNIFI_API_KEY_FILE"},
 		{"missing fingerprint", with(unifi.EnvCertSHA256, ""), unifi.ErrMissingFingerprint,
 			"openssl s_client -connect 10.0.0.1:443"},
 		{"bad fingerprint", with(unifi.EnvCertSHA256, "abcd"), unifi.ErrBadFingerprint, ""},
@@ -51,7 +52,7 @@ func TestConfigFrom(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			cfg, err := unifi.ConfigFrom(env(tt.env))
+			cfg, err := unifi.ConfigFrom(t.Context(), env(tt.env))
 			if tt.wantErr == nil {
 				if err != nil {
 					t.Fatal(err)

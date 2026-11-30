@@ -8,8 +8,13 @@ understand how the network is set up.
 - **Read-only.** All HTTP goes through `internal/unifi`, which uses a custom
   `http.RoundTripper` that rejects any method except GET and HEAD. A test must prove
   that POST, PUT, PATCH and DELETE are rejected. Never add write calls.
-- **No secrets in the repo.** The API key comes only from the `UNIFI_API_KEY`
-  environment variable. Locally:
+- **No secrets in the repo.** The API key comes from exactly one of
+  `UNIFI_API_KEY`, `UNIFI_API_KEY_FILE`, `UNIFI_API_KEY_COMMAND`, or else the
+  systemd credential `unifi-api-key` (`internal/unifi/keysource.go`). More
+  than one explicit source is an error. ufi never prompts, never stores or
+  caches the key, and never prints or logs it, nor a key command's output.
+  The key is fetched only by commands that call the gateway, after the host
+  and fingerprint are valid. Locally:
   `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>`.
   `.env.tpl` holds secrets only as `op://` references; non-secret values
   (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
@@ -66,7 +71,7 @@ understand how the network is set up.
   GET endpoint. Add new endpoints to the registry, not as ad-hoc calls.
   `TestRegistryCoversSpec` must list every spec GET.
 - `internal/cli`: cobra commands (`sites`, `devices`, `clients`, `networks`,
-  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`; internal API:
+  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`, `config`; internal API:
   `traffic`, `ports`, `health`, `internal-get` in `internal.go`)
 - `cmd/ufi`: thin `main`
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
