@@ -44,7 +44,12 @@ const Redacted = "REDACTED"
 // secretKey matches the internal API's secret fields: the x_ prefix it uses
 // for them (x_authkey, x_vwirekey, x_passphrase, x_ssh_password, ...) and
 // common names for keys, tokens and passwords.
-var secretKey = regexp.MustCompile(`(?i)^x_|token|passw|passphrase|secret|psk|authkey|(^|_)key$`)
+var secretKey = regexp.MustCompile(`(?i)^x_|token|passw|passphrase|secret|psk|authkey|credential|key$`)
+
+// notSecret lists names that match secretKey but hold no secret. Anything
+// else ending in "key" (apikey, sshkey, privateKey, wg_key) is redacted:
+// over-redacting is safe, under-redacting is not.
+var notSecret = map[string]bool{"monkey": true, "hotkey": true}
 
 // redactSecrets replaces the value of every secret-named field, at any
 // depth, with Redacted. Numbers keep their exact text. A body that is not
@@ -67,7 +72,7 @@ func redact(v any) any {
 	switch t := v.(type) {
 	case map[string]any:
 		for k, val := range t {
-			if secretKey.MatchString(k) && val != nil && val != "" {
+			if secretKey.MatchString(k) && !notSecret[strings.ToLower(k)] && val != nil && val != "" {
 				t[k] = Redacted
 			} else {
 				t[k] = redact(val)

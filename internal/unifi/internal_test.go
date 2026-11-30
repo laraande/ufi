@@ -155,7 +155,7 @@ func TestGetInternalRawRedactsSecrets(t *testing.T) {
 	srv.Handle(unifitest.InternalPrefix+"s/default/stat/device", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"mac":"m","x_authkey":"s1","x_vwirekey":"s2",
 			"config_network":{"x_ssh_password":"s3","ip":"10.0.0.1"},"guest_token":"s4","syslog_key":"s5",
-			"x_unset":"","x_null":null,"x_obj":{"a":"s6"},"keys":["kept"],"monkey":"kept","tx_bytes":12345678901234567890,
+			"x_unset":"","x_null":null,"x_obj":{"a":"s6"},"keys":["kept"],"monkey":"kept","privateKey":"s8","radius_credential":"s9","apikey":"s10","sshkey":"s11","APIKEY":"s12","hotkey":"kept","tx_bytes":12345678901234567890,
 			"port_table":[{"x_secret":"s7","name":"Port 1"}]}]}`))
 	})
 	c := srv.Client(t)
@@ -163,7 +163,7 @@ func TestGetInternalRawRedactsSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"s1", "s2", "s3", "s4", "s5", "s6", "s7"} {
+	for _, secret := range []string{"s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12"} {
 		if strings.Contains(string(body), `"`+secret+`"`) {
 			t.Errorf("secret %s not redacted: %s", secret, body)
 		}

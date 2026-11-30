@@ -25,7 +25,7 @@ func TestVersion(t *testing.T) {
 	}
 	// --json applies to the flag form too, in any order and with a
 	// subcommand (which then does not run).
-	for _, args := range [][]string{{"version", "--json"}, {"--version", "--json"}, {"--json", "-v"}, {"-v", "--json"}, {"devices", "--version", "--json"}} {
+	for _, args := range [][]string{{"version", "--json"}, {"--version", "--json"}, {"--json", "-v"}, {"-v", "--json"}} {
 		r := runEnv(t, nil, args...)
 		var v struct {
 			Version string
@@ -38,8 +38,12 @@ func TestVersion(t *testing.T) {
 			t.Errorf("%v: code %d, %v\n%s%s", args, r.code, err, r.out, r.err)
 		}
 	}
-	if r := runEnv(t, nil, "sites", "-v"); r.code != 0 || !strings.HasPrefix(r.out, "ufi ") || r.err != "" {
-		t.Errorf("sites -v: code %d\n%s%s", r.code, r.out, r.err)
+	// --version belongs to ufi itself, not to every command: -v on a
+	// command is not silently turned into "print the version".
+	for _, args := range [][]string{{"sites", "-v"}, {"devices", "--version"}} {
+		if r := runEnv(t, nil, args...); r.code != cli.ExitUsage || r.out != "" {
+			t.Errorf("%v: code %d\n%s%s", args, r.code, r.out, r.err)
+		}
 	}
 }
 

@@ -323,3 +323,17 @@ type handshakeTimeout struct{}
 func (handshakeTimeout) Error() string   { return "net/http: TLS handshake timeout" }
 func (handshakeTimeout) Timeout() bool   { return true }
 func (handshakeTimeout) Temporary() bool { return true }
+
+// ';' would let Tomcat's path-parameter handling turn "..;" into "..".
+func TestCleanPathRejectsSemicolons(t *testing.T) {
+	t.Parallel()
+	for _, p := range []string{"sites/..;/..;/..;/api/s/default/rest/wlanconf", "sites/.;/x", "sites;x", "sites/%3B", "a/..;foo/b",
+		"sites/%252e%252e/x", "sites/%253B"} {
+		if _, _, err := unifi.CleanPath(p); !errors.Is(err, unifi.ErrBadPath) {
+			t.Errorf("CleanPath(%q) accepted", p)
+		}
+	}
+	if _, _, err := unifi.CleanInternalPath("s/default/stat/..;/rest/wlanconf"); !errors.Is(err, unifi.ErrBadPath) {
+		t.Error("CleanInternalPath accepted ..;")
+	}
+}

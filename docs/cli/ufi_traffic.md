@@ -27,8 +27,8 @@ ufi traffic [client] [flags]
 
 ```
   ufi traffic
-  ufi traffic chief                  # which switch port is "chief" on?
-  ufi traffic 192.168.1.241 --json
+  ufi traffic nas                    # which switch port is "nas" on?
+  ufi traffic 192.168.1.50 --json
 ```
 
 ### Options
@@ -45,7 +45,6 @@ ufi traffic [client] [flags]
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
-  -v, --version            print ufi's version and exit (as JSON with --json)
 ```
 
 ### SEE ALSO

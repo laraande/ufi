@@ -35,22 +35,31 @@ openssl s_client -connect $GW:443 </dev/null 2>/dev/null | openssl x509 -noout -
 It prints something like `sha256 Fingerprint=C3:1F:…:7B:5D`. Copy that value.
 
 **3. Store an API key.** Create one in UniFi Network (Settings → Control
-Plane → Integrations), then save it, for example in the macOS Keychain (the
-prompt hides what you type):
+Plane → Integrations), then save it where ufi can read it. Pick one:
 
 ```sh
+# macOS Keychain (the prompt hides what you type)
 security add-generic-password -a "$USER" -s ufi-api-key -w
+
+# Linux desktop keyring (needs libsecret-tools on Debian/Ubuntu and a running keyring)
+secret-tool store --label='UniFi API key' service ufi-api-key
+
+# Headless Linux (a Pi or a server, no keyring): a file only you can read
+mkdir -p ~/.config/ufi && (umask 077; cat > ~/.config/ufi/api-key)   # paste the key, then Ctrl-D
 ```
 
-On Linux, or with a password manager, see [step 4 of Setup](#4-ufi_api_key_command-a-command-that-prints-the-api-key).
+With a password manager, see [step 4 of Setup](#4-ufi_api_key_command-a-command-that-prints-the-api-key).
 
 **4. Add the three settings to `~/.zshrc` or `~/.bashrc`**, with your IP and
-the fingerprint you copied pasted in as plain text:
+the fingerprint you copied pasted in as plain text. Use the key line that
+matches step 3:
 
 ```sh
 export UFI_HOST=https://192.168.1.1
 export UFI_CERT_SHA256=C3:1F:…:7B:5D
-export UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
+export UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'   # macOS Keychain
+# export UFI_API_KEY_COMMAND='secret-tool lookup service ufi-api-key'          # Linux keyring
+# export UFI_API_KEY_FILE=~/.config/ufi/api-key                                # headless Linux
 ```
 
 Paste the value, not the `openssl` command: a command in your profile would
@@ -189,7 +198,7 @@ so a forgotten variable can't silently win.
 
 | Variable | Use it for |
 |---|---|
-| `UFI_API_KEY_FILE` | A file that holds the key: Docker or Kubernetes secrets, files from a secrets tool |
+| `UFI_API_KEY_FILE` | A file that holds the key: a headless machine (`chmod 600`), Docker or Kubernetes secrets, files from a secrets tool |
 | `UFI_API_KEY` | The key itself, set by a wrapper or by CI |
 | systemd credential `ufi-api-key` | A systemd service; used when none of the variables is set |
 
@@ -203,11 +212,6 @@ UFI_API_KEY_FILE=/run/secrets/ufi-api-key \
 ```
 
 (or `UFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
-
-**A wrapper that injects secrets**, e.g. 1Password's `op run`: copy
-`.env.example.tpl` to `.env.tpl` (gitignored),
-fill in `UFI_HOST`, `UFI_CERT_SHA256` and `UFI_API_KEY=op://<vault>/<item>/credential`,
-and run `op run --env-file=.env.tpl -- ufi devices`.
 
 **A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
 load it as a credential. systemd decrypts it into a private file that only
@@ -230,10 +234,6 @@ ExecStart=/usr/local/bin/ufi health --json
 To try it without writing a unit:
 `sudo systemd-run --wait --pipe -p LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key -E UFI_HOST=... -E UFI_CERT_SHA256=... /usr/local/bin/ufi config --check`.
 CI runs the same check with `LoadCredential=` on every PR.
-
-Earlier builds read `UNIFI_*` names. ufi now reads only `UFI_*`, and when a
-setting is missing but its old name is set, the error tells you which to
-rename.
 
 ## Certificates
 
@@ -258,7 +258,10 @@ trust: someone intercepting the connection would show you theirs. Run the
 `openssl` command from [Setup](#3-ufi_cert_sha256-the-certificate-fingerprint)
 while you're on your own network.
 
-`--host` overrides `UFI_HOST` for one command, e.g. to reach a second console.
+`--host` overrides `UFI_HOST` for one command, e.g. to reach a second
+console. It needs `UFI_CERT_SHA256` or `UFI_CA_FILE`: with only the system's
+CAs, any host with a public certificate would pass verification and receive
+the API key.
 
 ## Using ufi from Claude Code
 
@@ -296,8 +299,11 @@ nobody approves, the key command times out after 60 seconds and ufi exits
 | `ufi network-usage` | For each VLAN: its firewall zone, its SSIDs, and policy counts from and to its zone |
 | `ufi resources` | Everything ufi can read (all 41 GET endpoints of API 11.0.97) |
 | `ufi list <resource>` | Any list: `firewall-zones`, `firewall-policies`, `wans`, `dns-policies`, `vpn-servers`, `lags`, ... |
-| `ufi show <resource> <id> [sub]` | One item as JSON, e.g. device ports and radios, `stats`, network `references` |
+| `ufi show <resource> <id> [sub]` | One item as JSON, e.g. device ports and radios, device `stats`, network subnets |
 | `ufi api <path>` | Raw GET of any Integration API path; `{siteId}` is filled in |
+| `ufi config [--check]` | Where each setting and the API key come from; `--check` also calls the console |
+| `ufi version` | ufi's version and the UniFi Network versions it was built for and tested with |
+| `ufi completion bash\|zsh\|fish` | Shell completion script |
 
 ### Internal API commands
 
@@ -322,10 +328,14 @@ in any internal API response (`x_authkey`, `x_passphrase`, tokens, passwords,
 keys) are replaced with `REDACTED` before ufi prints or uses them. ufi never logs in with a username and password, so endpoints that need
 POST, such as historical reports (`stat/report/*`), are not available.
 
-Every command takes `--json`, which prints the API's objects unchanged.
-Commands that work on a site use `--site` (id, name or internal reference),
-or the only site when there is exactly one. List commands take
-`--filter` with the API's [filter syntax](https://developer.ui.com/network/v11.0.97/filtering),
+Every command takes `--json`. Data commands (`sites`, `devices`, `clients`,
+`networks`, `wifi`, `list`, `traffic`, `health`) print the API's objects
+unchanged; `network-usage`, `ports`, `resources`, `config` and `version`
+print a shape of ufi's own, described in their help; `show`, `api` and
+`internal-api` always print JSON. Commands that work on a site use `--site`
+(id, name or internal reference), or the only site when there is exactly
+one. `devices`, `clients`, `networks`, `wifi` and `list` take `--filter`
+with the API's [filter syntax](https://developer.ui.com/network/v11.0.97/filtering),
 e.g. `--filter "state.eq('OFFLINE')"`.
 
 The full reference is in [`docs/cli/`](docs/cli/ufi.md) (generated from `--help`).
@@ -400,7 +410,7 @@ them directly too:
 | `make docs` | `go run ./internal/tools/gendocs` | Regenerate `docs/cli` after changing commands |
 | `make golden` | `go test ./internal/cli -update` | Accept changed table output (golden files) |
 | `make build` | `go build -o ufi ./cmd/ufi` | Build `./ufi` (gitignored) |
-| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway with your exported settings |
+| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway with your exported `UFI_*` settings |
 
 - `testdata/*.json` are scrubbed real responses. To refresh them, save real
   responses to `testdata/raw/` (gitignored) and run

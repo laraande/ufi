@@ -158,30 +158,6 @@ func TestKeyFetchedOnlyWhenNeeded(t *testing.T) {
 	}
 }
 
-// .env.example.tpl must define everything ufi needs, so a copy of it works.
-func TestEnvExampleIsComplete(t *testing.T) {
-	t.Parallel()
-	b, err := os.ReadFile(filepath.Join(unifitest.RepoRoot(t), ".env.example.tpl"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	vars := map[string]string{}
-	for _, line := range strings.Split(string(b), "\n") {
-		if k, v, ok := strings.Cut(strings.TrimSpace(line), "="); ok && !strings.HasPrefix(k, "#") {
-			vars[k] = v
-		}
-	}
-	if _, err := unifi.HostFrom(func(k string) string { return strings.ReplaceAll(vars[k], "<gateway-ip>", "192.0.2.1") }); err != nil {
-		t.Error(err)
-	}
-	if vars[unifi.EnvCertSHA256] == "" {
-		t.Errorf("%s is missing", unifi.EnvCertSHA256)
-	}
-	if _, err := unifi.ResolveKeySource(func(k string) string { return vars[k] }); err != nil {
-		t.Error(err)
-	}
-}
-
 func TestCertificateModes(t *testing.T) {
 	t.Parallel()
 	srv := unifitest.New(t)
@@ -269,7 +245,7 @@ func TestConfigOutputLayout(t *testing.T) {
 			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyFile: "/run/secrets/ufi-api-key",
 		}},
 		{"config-ok", map[string]string{
-			unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "pass show unifi/api-key",
+			unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "/bin/echo not-a-real-key",
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -195,6 +195,22 @@ func (s KeySource) Key(ctx context.Context) (string, error) {
 	return key, nil
 }
 
+// Locate checks that a key command's program exists, without running it,
+// so 'ufi config' can catch a typo or a missing tool before any prompt.
+// Other sources need no check here.
+func (s KeySource) Locate() error {
+	if s.Kind != KeyFromCommand || len(s.Argv) == 0 {
+		return nil
+	}
+	if _, err := exec.LookPath(s.Argv[0]); err != nil {
+		if errors.Is(err, exec.ErrNotFound) {
+			return fmt.Errorf("%w: %s: program not found (is it installed and on PATH?)", ErrKeySource, s.describeShort())
+		}
+		return fmt.Errorf("%w: %s: %w", ErrKeySource, s.describeShort(), err)
+	}
+	return nil
+}
+
 // describeShort names the source for errors: for a command, only the
 // program, since arguments may carry something sensitive.
 func (s KeySource) describeShort() string {

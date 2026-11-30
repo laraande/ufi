@@ -151,6 +151,7 @@ name of the UniFi device the client is connected through.`,
 }
 
 func networksCmd(g *globals) *cobra.Command {
+	var filter string
 	cmd := &cobra.Command{
 		Use:     "networks",
 		Aliases: []string{"vlans", "network"},
@@ -169,7 +170,7 @@ on UniFi Network 11.0.104.)`,
 		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			res, _ := unifi.LookupResource("networks")
-			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{})
+			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{Filter: filter})
 			if err != nil {
 				return err
 			}
@@ -217,11 +218,13 @@ on UniFi Network 11.0.104.)`,
 			return printTable(g.app.Out, []string{"NAME", "VLAN", "SUBNET", "DHCP", "MANAGEMENT", "ZONE", "ENABLED", "ID"}, rows)
 		}),
 	}
+	cmd.Flags().StringVar(&filter, "filter", "", filterHelp)
 	return cmd
 }
 
 func wifiCmd(g *globals) *cobra.Command {
-	return &cobra.Command{
+	var filter string
+	cmd := &cobra.Command{
 		Use:     "wifi",
 		Aliases: []string{"ssids", "wlans"},
 		Short:   "List WiFi broadcasts (SSIDs) and the network each one uses",
@@ -233,7 +236,7 @@ func wifiCmd(g *globals) *cobra.Command {
 		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			res, _ := unifi.LookupResource("wifi")
-			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{})
+			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{Filter: filter})
 			if err != nil {
 				return err
 			}
@@ -272,6 +275,8 @@ func wifiCmd(g *globals) *cobra.Command {
 			return printTable(g.app.Out, []string{"NAME", "TYPE", "SECURITY", "NETWORK", "ENABLED", "ID"}, rows)
 		}),
 	}
+	cmd.Flags().StringVar(&filter, "filter", "", filterHelp)
+	return cmd
 }
 
 // sortObjects sorts by the given fields; numbers numerically, missing last.

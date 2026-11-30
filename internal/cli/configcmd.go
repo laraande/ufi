@@ -120,6 +120,9 @@ gateway once (GET info) to prove the whole setup works.`,
 			}
 
 			host, err := unifi.HostFrom(getenv)
+			if err == nil {
+				err = g.hostOverrideError()
+			}
 			hostValue := strings.TrimSpace(getenv(unifi.EnvHost))
 			switch {
 			case g.host != "":
@@ -146,10 +149,16 @@ gateway once (GET info) to prove the whole setup works.`,
 			src.Stderr = g.app.Err
 			keyStatus := srcErr
 			var key string
+			settingsOK := ok // host and certificate rows so far
 			switch {
 			case srcErr != nil:
+			case !settingsOK:
+				// Never read the key while the host or certificate is wrong:
+				// it is fetched only for a console ufi would actually trust.
 			case src.Kind == unifi.KeyFromCommand && !check:
 				// Running the command could prompt; only --check does that.
+				// Checking that the program exists is safe.
+				keyStatus = src.Locate()
 			default:
 				key, keyStatus = src.Key(ctx)
 			}
@@ -161,7 +170,9 @@ gateway once (GET info) to prove the whole setup works.`,
 				keyValue = "-"
 			}
 			add("API KEY", keyValue, keyStatus)
-			if srcErr == nil && src.Kind == unifi.KeyFromCommand && !check {
+			if srcErr == nil && !settingsOK {
+				lines[len(lines)-1].Status = "not read (fix the settings above first)"
+			} else if srcErr == nil && keyStatus == nil && src.Kind == unifi.KeyFromCommand && !check {
 				lines[len(lines)-1].Status = "not run (use --check)"
 			}
 

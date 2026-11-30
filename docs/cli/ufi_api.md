@@ -37,7 +37,6 @@ ufi api <path> [flags]
       --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
-  -v, --version            print ufi's version and exit (as JSON with --json)
 ```
 
 ### SEE ALSO

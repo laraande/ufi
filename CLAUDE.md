@@ -15,11 +15,10 @@ understand how the network is set up.
   caches the key, and never prints or logs it, nor a key command's output.
   The key is fetched only by commands that call the gateway, after the host
   and fingerprint are valid. Docs and examples stay neutral about the
-  secrets tool; 1Password is one example, never a requirement. The
-  maintainer runs locally with
-  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
-  `.env.tpl` holds secrets only as `op://` references; non-secret values
-  (`UFI_HOST`, `UFI_CERT_SHA256`) may be literals.
+  secrets tool and recommend `UFI_API_KEY_COMMAND`; don't add env-file or
+  wrapper (e.g. `op run`) setups. Settings come from `UFI_*` exports in the
+  shell profile (`ufi config` shows them); run locally with
+  `go run ./cmd/ufi <cmd>` or `make run ARGS=...`.
 - **TLS:** the certificate is always verified, one of two ways
   (`internal/unifi/tls.go`):
   - **Pinned** (`UFI_CERT_SHA256`, for the console's self-signed default):
@@ -109,12 +108,20 @@ understand how the network is set up.
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
 - `skills/ufi/SKILL.md`: Claude Code skill for using ufi (`make skill` links
   it into `~/.claude/skills`). `allowed-tools` must stay `Bash(ufi *)`, never
-  `op` or `op run`.
+  the secrets tool itself.
 
 ## CLI conventions (Claude Code will use this tool too)
-- Human-readable tables by default; every command takes `--json`.
+- Human-readable tables by default; every command takes `--json`: the API's
+  objects unchanged for data commands, ufi's own documented shape for
+  network-usage, ports, resources, config and version; show, api and
+  internal-api always print JSON.
 - Useful `--help` text on every command, with examples.
-- Exit codes: 0 ok, 1 usage error, 2 API/auth error.
+- Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or
+  configuration error, 130 interrupted.
+- `--host` needs a pin or CA file (never system CAs alone), so it can't
+  send the API key to an arbitrary host. The skill tells Claude never to
+  pass it.
+- No `;` in API paths (Tomcat path parameters, "..;"), checked in cleanPath.
 
 ## Testing conventions
 - Tests go end to end through the real client and pinned TLS against
