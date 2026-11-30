@@ -10,8 +10,11 @@ every request goes through a transport that only allows GET and HEAD.
 
 Configuration comes from the environment:
 
-  UNIFI_HOST         console URL, e.g. https://192.168.1.1
-  UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+  UNIFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
+  UNIFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
+                     for its self-signed default
+  UNIFI_CA_FILE      or: PEM file of a private CA that signed it
+                     (with neither, the system's CAs must trust it)
 
 and the API key (UniFi Network > Settings > Control Plane > Integrations)
 from exactly one of:
@@ -23,7 +26,7 @@ from exactly one of:
 
 'ufi config' shows what is in use; 'ufi config --help' has the details.
 
-Get the fingerprint with:
+Get the fingerprint of a self-signed console with:
 
   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
     | openssl x509 -noout -fingerprint -sha256
@@ -63,6 +66,7 @@ ufi [flags]
 
 ```
   -h, --help               help for ufi
+      --host string        console URL, e.g. https://192.168.1.1 (overrides UNIFI_HOST)
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)

@@ -109,3 +109,8 @@ e.g. `--filter "state.eq('OFFLINE')"` (strings in single quotes).
   the API key into the conversation, and never set it yourself.
 - `more than one API key source is set`: tell the user which variables
   `ufi config` names; they should keep only one.
+- `gateway certificate does not match UNIFI_CERT_SHA256` or `is not
+  trusted`: report it and stop. The console's certificate may have changed,
+  or the connection may be intercepted. Never suggest disabling
+  verification, and never set a fingerprint copied from an error message;
+  the user should check it themselves (see "Certificates" in the README).

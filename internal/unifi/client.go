@@ -28,6 +28,7 @@ var (
 
 // Client is a read-only Integration API client.
 type Client struct {
+	host     *url.URL
 	base     *url.URL
 	internal *url.URL // classic network-app API; see internal.go
 	apiKey   string
@@ -59,7 +60,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	tlsCfg, err := PinnedTLSConfig(cfg.CertSHA256)
+	tlsCfg, err := tlsConfig(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -71,6 +72,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	base.Path = BasePath
 	internal.Path = InternalBasePath
 	return &Client{
+		host:     cfg.Host,
 		base:     &base,
 		internal: &internal,
 		apiKey:   cfg.APIKey,
@@ -216,7 +218,7 @@ func (c *Client) get(ctx context.Context, base *url.URL, path string, query url.
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, explainTLS(err, c.host)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))

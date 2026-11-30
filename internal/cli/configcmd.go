@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"strings"
 
@@ -19,8 +18,21 @@ func configCmd(g *globals) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
 		Short: "Show where ufi gets its settings and API key, and test them",
-		Long: `Show the gateway host, the pinned certificate fingerprint and where the
-API key comes from. The key itself is never printed.
+		Long: `Show the gateway host, how its certificate is checked and where the API
+key comes from. The key itself is never printed.
+
+The certificate is checked one of three ways:
+
+  UNIFI_CERT_SHA256  pin: trust exactly the certificate with this SHA-256
+                     fingerprint (for the console's self-signed default)
+  UNIFI_CA_FILE      trust certificates signed by the CAs in this PEM file
+  neither            standard verification against the system's CAs (for a
+                     certificate from a public CA, e.g. Let's Encrypt;
+                     UNIFI_HOST must then be the name on the certificate)
+
+Setting both UNIFI_CERT_SHA256 and UNIFI_CA_FILE is an error, and so is an
+IP address in UNIFI_HOST with neither (a public CA can't vouch for it).
+ufi never skips verification.
 
 The API key is read from exactly one of:
 
@@ -48,7 +60,7 @@ gateway once (GET info) to prove the whole setup works.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
-			getenv := g.app.Getenv
+			getenv := g.getenv
 			type line struct {
 				Name   string `json:"-"`
 				Value  string `json:"value"`
@@ -65,9 +77,14 @@ gateway once (GET info) to prove the whole setup works.`,
 			}
 
 			host, err := unifi.HostFrom(getenv)
-			add("HOST", strings.TrimSpace(getenv(unifi.EnvHost)), err)
-			fp, err := unifi.FingerprintFrom(getenv, host)
-			add("FINGERPRINT", fingerprint(fp, getenv), err)
+			hostValue := strings.TrimSpace(getenv(unifi.EnvHost))
+			if g.host != "" {
+				hostValue += " (--host)"
+			}
+			add("HOST", hostValue, err)
+			cfg := unifi.Config{Host: host}
+			err = unifi.TLSFrom(getenv, &cfg)
+			add("CERTIFICATE", tlsValue(cfg, err, getenv), err)
 
 			src, srcErr := unifi.ResolveKeySource(getenv)
 			src.Stderr = g.app.Err
@@ -93,7 +110,7 @@ gateway once (GET info) to prove the whole setup works.`,
 				if !ok {
 					add("GATEWAY", "", errors.New("skipped: fix the settings above first"))
 				} else {
-					cfg := unifi.Config{Host: host, CertSHA256: fp, APIKey: key}
+					cfg.APIKey = key
 					version, err := gatewayCheck(ctx, cfg, g)
 					add("GATEWAY", strings.TrimSpace("GET info "+version), err)
 				}
@@ -130,20 +147,20 @@ gateway once (GET info) to prove the whole setup works.`,
 	return cmd
 }
 
-// fingerprint shows a parsed fingerprint with colons, or the raw value.
-func fingerprint(fp []byte, getenv func(string) string) string {
-	if fp == nil {
-		return strings.TrimSpace(getenv(unifi.EnvCertSHA256))
+// tlsValue says how the certificate will be checked, or shows the raw
+// setting that failed.
+func tlsValue(cfg unifi.Config, err error, getenv func(string) string) string {
+	if err == nil {
+		return cfg.TLSMode()
 	}
-	h := hex.EncodeToString(fp)
-	var b strings.Builder
-	for i := 0; i < len(h); i += 2 {
-		if i > 0 {
-			b.WriteByte(':')
-		}
-		b.WriteString(h[i : i+2])
+	fp, ca := strings.TrimSpace(getenv(unifi.EnvCertSHA256)), strings.TrimSpace(getenv(unifi.EnvCAFile))
+	switch {
+	case fp != "" && ca != "":
+		return unifi.EnvCertSHA256 + " and " + unifi.EnvCAFile + "=" + ca
+	case fp != "":
+		return fp
 	}
-	return b.String()
+	return ca
 }
 
 // gatewayCheck makes one read with the key already fetched, so a key

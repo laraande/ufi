@@ -20,8 +20,9 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
 
 1. **API key:** in UniFi Network, go to Settings → Control Plane → Integrations
    and create a key.
-2. **Certificate fingerprint:** the console uses a self-signed certificate,
-   which ufi pins by its SHA-256 fingerprint:
+2. **Certificate:** by default the console uses a self-signed certificate,
+   which ufi pins by its SHA-256 fingerprint. Get it while you're on your own
+   network:
 
    ```sh
    openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
@@ -29,9 +30,11 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
    ```
 
    Any format works: with or without colons, and with or without the
-   `sha256 Fingerprint=` prefix.
+   `sha256 Fingerprint=` prefix. If your console has a certificate from a
+   public or private CA instead, see [Certificates](#certificates).
 3. **Host and fingerprint:** set `UNIFI_HOST=https://<gateway-ip>` and
-   `UNIFI_CERT_SHA256=<fingerprint>`. They aren't secret.
+   `UNIFI_CERT_SHA256=<fingerprint>`. They aren't secret. `--host` overrides
+   `UNIFI_HOST` for one command, e.g. to reach a second console.
 4. **API key:** give ufi the key one of the ways in
    [Supplying the API key](#supplying-the-api-key).
 5. **Check and run:**
@@ -42,10 +45,33 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
    ufi devices
    ```
 
+## Certificates
+
+ufi always verifies the console's certificate. Pick the way that matches
+your console:
+
+| Console certificate | Set | Notes |
+|---|---|---|
+| Self-signed (the UniFi default) | `UNIFI_CERT_SHA256=<fingerprint>` | Only that exact certificate is trusted. If the console gets a new certificate, update the fingerprint. |
+| From a public CA (e.g. Let's Encrypt on your own domain) | nothing | Verified against your system's CAs, and keeps working after renewals. `UNIFI_HOST` must use the name on the certificate (`https://unifi.example.com`), not the IP. |
+| From your own CA | `UNIFI_CA_FILE=/path/to/ca.pem` | Verified against the CAs in that file only. |
+
+Setting both `UNIFI_CERT_SHA256` and `UNIFI_CA_FILE` is an error, and so is
+an IP address in `UNIFI_HOST` with neither: public CAs don't issue
+certificates for private IPs, so that is almost always a forgotten pin, and
+ufi says so before running any key command. There is no option to skip
+verification: pinning covers self-signed consoles safely.
+`ufi config` shows which mode is in use.
+
+If verification fails, don't copy a fingerprint from anywhere you can't
+trust: someone intercepting the connection would show you theirs. Run the
+`openssl` command above while you're on your own network.
+
 ## Supplying the API key
 
-Every setup needs three settings: `UNIFI_HOST`, `UNIFI_CERT_SHA256`, and
-one source for the API key. Each example below shows all three.
+Every setup needs three settings: `UNIFI_HOST`, `UNIFI_CERT_SHA256` (for
+the default self-signed certificate; see [Certificates](#certificates)),
+and one source for the API key. Each example below shows all three.
 `ufi config` shows which are set and where the key comes from.
 
 ufi reads the key from exactly one of these. Setting more than one is an

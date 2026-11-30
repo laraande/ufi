@@ -26,7 +26,9 @@ type App struct {
 	// NewClient builds an API client. It is called only by commands that
 	// talk to the gateway, so --help works without any configuration and
 	// the API key is never fetched for commands that don't need it.
-	NewClient func(ctx context.Context, timeout time.Duration) (*unifi.Client, error)
+	// getenv reads settings, with command-line overrides such as --host
+	// already applied.
+	NewClient func(ctx context.Context, getenv func(string) string, timeout time.Duration) (*unifi.Client, error)
 	// Getenv looks up configuration variables ('ufi config' reads them).
 	Getenv   func(string) string
 	Out, Err io.Writer
@@ -41,7 +43,7 @@ func DefaultApp() *App {
 // go to errOut.
 func EnvApp(getenv func(string) string, out, errOut io.Writer) *App {
 	return &App{
-		NewClient: func(ctx context.Context, timeout time.Duration) (*unifi.Client, error) {
+		NewClient: func(ctx context.Context, getenv func(string) string, timeout time.Duration) (*unifi.Client, error) {
 			cfg, src, err := unifi.Settings(getenv)
 			if err != nil {
 				return nil, err
@@ -73,12 +75,25 @@ type globals struct {
 	app     *App
 	json    bool
 	site    string
+	host    string
 	timeout time.Duration
 	started bool // set once flag and argument parsing succeeded
 }
 
 func (g *globals) client(ctx context.Context) (*unifi.Client, error) {
-	return g.app.NewClient(ctx, g.timeout)
+	return g.app.NewClient(ctx, g.getenv, g.timeout)
+}
+
+// getenv reads a setting: a command-line override (--host) first, then
+// the environment.
+func (g *globals) getenv(name string) string {
+	if name == unifi.EnvHost && g.host != "" {
+		return g.host
+	}
+	if g.app.Getenv == nil {
+		return ""
+	}
+	return g.app.Getenv(name)
 }
 
 // siteID resolves --site, or the only site. A site that cannot be chosen
@@ -102,8 +117,11 @@ every request goes through a transport that only allows GET and HEAD.
 
 Configuration comes from the environment:
 
-  UNIFI_HOST         console URL, e.g. https://192.168.1.1
-  UNIFI_CERT_SHA256  SHA-256 fingerprint of the console's self-signed certificate
+  UNIFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
+  UNIFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
+                     for its self-signed default
+  UNIFI_CA_FILE      or: PEM file of a private CA that signed it
+                     (with neither, the system's CAs must trust it)
 
 and the API key (UniFi Network > Settings > Control Plane > Integrations)
 from exactly one of:
@@ -115,7 +133,7 @@ from exactly one of:
 
 'ufi config' shows what is in use; 'ufi config --help' has the details.
 
-Get the fingerprint with:
+Get the fingerprint of a self-signed console with:
 
   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
     | openssl x509 -noout -fingerprint -sha256
@@ -161,6 +179,11 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(*cobra.Command, []string) error {
+			if g.host != "" {
+				if _, err := unifi.ParseHost(g.host); err != nil {
+					return usageError{fmt.Errorf("--host: %w", err)}
+				}
+			}
 			g.started = true
 			return nil
 		},
@@ -176,6 +199,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	pf := root.PersistentFlags()
 	pf.BoolVar(&g.json, "json", false, "print JSON instead of a table")
 	pf.StringVar(&g.site, "site", "", "site id, name or internal reference (default: the only site)")
+	pf.StringVar(&g.host, "host", "", "console URL, e.g. https://192.168.1.1 (overrides "+unifi.EnvHost+")")
 	pf.DurationVar(&g.timeout, "timeout", 30*time.Second, "per-request timeout")
 
 	root.AddCommand(

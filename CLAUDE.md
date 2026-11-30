@@ -20,11 +20,19 @@ understand how the network is set up.
   `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
   `.env.tpl` holds secrets only as `op://` references; non-secret values
   (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
-- **TLS:** the gateway uses a self-signed certificate. It is pinned by the
-  SHA-256 of its leaf certificate (`UNIFI_CERT_SHA256`). `InsecureSkipVerify`
-  appears exactly once, in `unifi.PinnedTLSConfig`, always paired with the
-  `VerifyConnection` pin check (Go cannot run custom verification otherwise).
-  Never set it anywhere else and never without the pin.
+- **TLS:** the certificate is always verified, one of two ways
+  (`internal/unifi/tls.go`):
+  - **Pinned** (`UNIFI_CERT_SHA256`, for the console's self-signed default):
+    only the leaf certificate with that SHA-256 is trusted.
+    `InsecureSkipVerify` appears exactly once, in `unifi.PinnedTLSConfig`,
+    always paired with the `VerifyConnection` pin check (Go cannot run
+    custom verification otherwise). Never set it anywhere else and never
+    without the pin.
+  - **Standard** (no pin): `VerifiedTLSConfig`, chain and hostname checked
+    against the system's CAs or `UNIFI_CA_FILE`.
+  A pin and a CA file together are an error. Never fall back from a failed
+  verification to anything weaker, never add an "insecure" option, and
+  never suggest copying a fingerprint from an error as a fix.
 
 ## API facts (verified against the real gateway)
 - Base URL: `$UNIFI_HOST/proxy/network/integration/v1`

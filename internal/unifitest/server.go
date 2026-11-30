@@ -6,6 +6,7 @@ package unifitest
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -74,6 +75,18 @@ func (s *Server) Config() unifi.Config {
 	u, _ := url.Parse(s.URL)
 	fp := sha256.Sum256(s.Certificate().Raw)
 	return unifi.Config{Host: u, APIKey: APIKey, CertSHA256: fp[:]}
+}
+
+// CAFile writes this server's certificate as a PEM CA file and returns its
+// path. The certificate is valid for 127.0.0.1, ::1 and example.com.
+func (s *Server) CAFile(t testing.TB) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "ca.pem")
+	b := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.Certificate().Raw})
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }
 
 // Client returns a real unifi.Client pointed at this server.
