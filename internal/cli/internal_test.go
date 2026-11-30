@@ -238,7 +238,7 @@ func TestInternalSiteWithoutReference(t *testing.T) {
 	}
 }
 
-func TestInternalGet(t *testing.T) {
+func TestInternalAPI(t *testing.T) {
 	t.Parallel()
 	srv := internalServer(t)
 	r := run(t, srv, "internal-api", "s/{site}/stat/health")

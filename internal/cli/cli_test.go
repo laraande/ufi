@@ -285,11 +285,11 @@ func TestExitCodes(t *testing.T) {
 		{"missing param", srv, []string{"list", "firewall-policy-ordering"}, cli.ExitUsage},
 		{"bad param", srv, []string{"list", "firewall-policy-ordering", "--param", "x"}, cli.ExitUsage},
 		{"filter on singleton", srv, []string{"list", "info", "--filter", "x"}, cli.ExitUsage},
-		{"get absolute url", srv, []string{"api", "https://example.com/x"}, cli.ExitUsage},
-		{"get dotdot", srv, []string{"api", "sites/../x"}, cli.ExitUsage},
+		{"api absolute url", srv, []string{"api", "https://example.com/x"}, cli.ExitUsage},
+		{"api dotdot", srv, []string{"api", "sites/../x"}, cli.ExitUsage},
 		{"api 401", srv, []string{"list", "wans"}, cli.ExitAPI},
 		{"api 404", srv, []string{"show", "devices", "no-such-device"}, cli.ExitAPI},
-		{"get 404", srv, []string{"api", "nothing/here"}, cli.ExitAPI},
+		{"api 404", srv, []string{"api", "nothing/here"}, cli.ExitAPI},
 		{"config error", nil, []string{"sites"}, cli.ExitAPI},
 	}
 	for _, tt := range tests {
@@ -306,7 +306,7 @@ func TestExitCodes(t *testing.T) {
 	}
 }
 
-func TestGetAndShowPaths(t *testing.T) {
+func TestAPIAndShowPaths(t *testing.T) {
 	t.Parallel()
 	srv := unifitest.New(t)
 	addSynthetic(srv)

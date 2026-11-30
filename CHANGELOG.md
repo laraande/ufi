@@ -16,9 +16,10 @@ The first release. It will become v0.1.0.
   allows only GET and HEAD, no redirects, and every API path validated.
 - Commands for sites, devices, clients, networks, WiFi and network usage, a
   registry of all 41 GET endpoints of API 11.0.97 (`resources`, `list`,
-  `show`), and a raw `api`. Every command takes `--json`.
+  `show`), and a raw `api` (alias `get`). Every command takes `--json`.
 - Commands on the undocumented internal API for traffic and port statistics
-  and site health (`traffic`, `ports`, `health`, `internal-api`), limited to
+  and site health (`traffic`, `ports`, `health`, `internal-api` (alias
+  `internal-get`)), limited to
   statistics paths, with secret fields redacted.
 - Certificate verification: pin a self-signed console with
   `UFI_CERT_SHA256`, or verify a CA-signed certificate against the system's

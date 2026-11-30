@@ -144,6 +144,6 @@ func TestAPICommandNames(t *testing.T) {
 		t.Errorf("root help should list api and internal-api, not get:\n%s", help)
 	}
 	if r := runEnv(t, nil, "internal-get", "--help"); r.code != 0 || !strings.Contains(r.out, "ufi internal-api <path>") {
-		t.Errorf("internal-get alias: code %d", r.code)
+		t.Errorf("internal-get alias: code %d\n%s%s", r.code, r.out, r.err)
 	}
 }
