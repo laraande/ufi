@@ -14,8 +14,10 @@ understand how the network is set up.
   than one explicit source is an error. ufi never prompts, never stores or
   caches the key, and never prints or logs it, nor a key command's output.
   The key is fetched only by commands that call the gateway, after the host
-  and fingerprint are valid. Locally:
-  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>`.
+  and fingerprint are valid. Docs and examples stay neutral about the
+  secrets tool; 1Password is one example, never a requirement. The
+  maintainer runs locally with
+  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
   `.env.tpl` holds secrets only as `op://` references; non-secret values
   (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
 - **TLS:** the gateway uses a self-signed certificate. It is pinned by the
@@ -109,4 +111,4 @@ understand how the network is set up.
   on every PR (Linux). The test job also runs on macOS on pushes to main and
   manual runs. Actions are pinned to commit SHAs. Update the SHA and the
   version comment together.
-- Cloud sessions cannot reach the gateway or 1Password: work from `testdata/` only.
+- Cloud sessions cannot reach the gateway or the user's secrets: work from `testdata/` only.

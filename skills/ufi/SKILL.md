@@ -11,10 +11,13 @@ only send GET and HEAD, so it can never change the network. To change
 something, tell the user what to change in the UniFi Network app; there is
 no way to do it from here.
 
-`ufi` is a shell alias that runs the binary through `op run`, which injects
-the API key from 1Password. The first call may wait for the user to approve
-1Password. Never try to read or print the API key, and never call the API
-any other way (curl, scripts): if ufi can't do it, say so.
+ufi gets the API key from whatever the user set up: an environment
+variable, a key file, a key command (a password manager or secrets agent)
+or a systemd credential. `ufi config` shows which one, without the key.
+A command that calls the gateway may wait while the user approves a prompt
+from their password manager or secrets agent; that is expected. Never try
+to read or print the API key, and never call the API any other way (curl,
+scripts): if ufi can't do it, say so.
 
 ## Start here
 

@@ -127,8 +127,9 @@ site when there is exactly one.
 
 Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.`
 
-const rootExample = `  # With secrets from 1Password:
-  op run --env-file=.env.tpl -- ufi devices
+const rootExample = `  # Once: where the key comes from (any password manager or secrets agent)
+  export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
+  ufi config --check
 
   ufi sites
   ufi clients --json

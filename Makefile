@@ -42,4 +42,8 @@ check: tidy test lint ## Everything CI checks
 	git diff --exit-code go.mod go.sum
 
 run: ## Run against the gateway: make run ARGS="devices --json"
-	op run --env-file=$(ENV_FILE) -- go run ./cmd/ufi $(ARGS)
+	@if [ -f "$(ENV_FILE)" ] && command -v op >/dev/null 2>&1; then \
+		op run --env-file=$(ENV_FILE) -- go run ./cmd/ufi $(ARGS); \
+	else \
+		go run ./cmd/ufi $(ARGS); \
+	fi

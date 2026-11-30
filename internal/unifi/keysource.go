@@ -158,7 +158,7 @@ func missingKey() error {
 	return fmt.Errorf(`%w. Set one of:
   %s           the key itself
   %s      a file that holds the key
-  %s   a command that prints the key, e.g. "op read op://vault/item/credential"
+  %s   a command that prints the key, e.g. "pass show unifi/api-key"
 or run ufi from a systemd unit with LoadCredentialEncrypted=%s.
 Create a key in UniFi Network: Settings > Control Plane > Integrations`,
 		ErrMissingKey, EnvAPIKey, EnvAPIKeyFile, EnvAPIKeyCommand, CredentialName)

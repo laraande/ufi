@@ -42,8 +42,9 @@ ufi [flags]
 ### Examples
 
 ```
-  # With secrets from 1Password:
-  op run --env-file=.env.tpl -- ufi devices
+  # Once: where the key comes from (any password manager or secrets agent)
+  export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
+  ufi config --check
 
   ufi sites
   ufi clients --json

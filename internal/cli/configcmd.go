@@ -41,7 +41,8 @@ ufi config reads key files to check them but never runs the key command.
 gateway once (GET info) to prove the whole setup works.`,
 		Example: `  ufi config
   ufi config --check
-  UNIFI_API_KEY_COMMAND='op read op://Private/UniFi/credential' ufi config --check`,
+  UNIFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
+  UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key ufi config --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()

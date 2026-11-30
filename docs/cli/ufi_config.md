@@ -34,7 +34,8 @@ ufi config [flags]
 ```
   ufi config
   ufi config --check
-  UNIFI_API_KEY_COMMAND='op read op://Private/UniFi/credential' ufi config --check
+  UNIFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
+  UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key ufi config --json
 ```
 
 ### Options
