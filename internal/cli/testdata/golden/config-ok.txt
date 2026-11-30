@@ -1,0 +1,4 @@
+SETTING      VALUE                                                   STATUS
+HOST         https://unifi.example.com                               ok
+CERTIFICATE  system CAs                                              ok
+API KEY      UFI_API_KEY_COMMAND: pass + 2 arguments (timeout 1m0s)  not run (use --check)
