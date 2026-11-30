@@ -1,0 +1,8 @@
+SETTING      VALUE                STATUS
+HOST         https://192.168.1.1  ok
+CERTIFICATE  abcd                 invalid
+API KEY      -                    conflict
+
+To fix:
+  CERTIFICATE: UFI_CERT_SHA256 is invalid: want 32 hex bytes (64 hex digits), got "abcd"
+  API KEY: more than one API key source is set: UFI_API_KEY and UFI_API_KEY_FILE; unset all but one

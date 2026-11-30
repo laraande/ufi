@@ -245,3 +245,32 @@ func TestCertificateModes(t *testing.T) {
 		t.Errorf("--host http: code %d: %s", r.code, r.err)
 	}
 }
+
+// The table stays short; the full advice is listed under "To fix".
+func TestConfigOutputLayout(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		env  map[string]string
+	}{
+		{"config-unset", nil},
+		{"config-problems", map[string]string{
+			unifi.EnvHost: "https://192.168.1.1", unifi.EnvCertSHA256: "abcd",
+			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyFile: "/run/secrets/ufi-api-key",
+		}},
+		{"config-ok", map[string]string{
+			unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKeyCommand: "pass show unifi/api-key",
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			r := runEnv(t, tc.env, "config")
+			golden(t, tc.name, r.out)
+			for _, line := range strings.Split(r.out, "\n") {
+				if len(line) > 100 && !strings.HasPrefix(line, "    ") && !strings.HasPrefix(line, "  ") {
+					t.Errorf("table line too long (%d): %s", len(line), line)
+				}
+			}
+		})
+	}
+}

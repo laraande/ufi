@@ -3,6 +3,8 @@ package cli
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -64,27 +66,37 @@ gateway once (GET info) to prove the whole setup works.`,
 			type line struct {
 				Name   string `json:"-"`
 				Value  string `json:"value"`
-				Status string `json:"status"`
+				Status string `json:"status"`           // short: ok, missing, invalid, ...
+				Detail string `json:"detail,omitempty"` // what is wrong and how to fix it
 			}
 			var lines []line
 			ok := true
 			add := func(name, value string, err error) {
-				status := "ok"
+				l := line{Name: name, Value: value, Status: "ok"}
 				if err != nil {
-					status, ok = err.Error(), false
+					l.Status, l.Detail, ok = shortStatus(err), err.Error(), false
 				}
-				lines = append(lines, line{name, value, status})
+				lines = append(lines, l)
 			}
 
 			host, err := unifi.HostFrom(getenv)
 			hostValue := strings.TrimSpace(getenv(unifi.EnvHost))
-			if g.host != "" {
+			switch {
+			case g.host != "":
 				hostValue += " (--host)"
+			case hostValue == "":
+				hostValue = notSet
 			}
 			add("HOST", hostValue, err)
 			cfg := unifi.Config{Host: host}
-			err = unifi.TLSFrom(getenv, &cfg)
-			add("CERTIFICATE", tlsValue(cfg, err, getenv), err)
+			if host == nil {
+				// How the certificate is checked depends on the host (an IP
+				// needs a pin), so don't guess.
+				lines = append(lines, line{Name: "CERTIFICATE", Value: "-", Status: "needs HOST"})
+			} else {
+				err = unifi.TLSFrom(getenv, &cfg)
+				add("CERTIFICATE", tlsValue(cfg, err, getenv), err)
+			}
 
 			src, srcErr := unifi.ResolveKeySource(getenv)
 			src.Stderr = g.app.Err
@@ -98,8 +110,11 @@ gateway once (GET info) to prove the whole setup works.`,
 				key, keyStatus = src.Key(ctx)
 			}
 			keyValue := src.String()
-			if srcErr != nil {
-				keyValue = ""
+			switch {
+			case errors.Is(srcErr, unifi.ErrMissingKey):
+				keyValue = notSet
+			case srcErr != nil:
+				keyValue = "-"
 			}
 			add("API KEY", keyValue, keyStatus)
 			if srcErr == nil && src.Kind == unifi.KeyFromCommand && !check {
@@ -108,7 +123,7 @@ gateway once (GET info) to prove the whole setup works.`,
 
 			if check {
 				if !ok {
-					add("GATEWAY", "", errors.New("skipped: fix the settings above first"))
+					lines = append(lines, line{Name: "GATEWAY", Value: "-", Status: "skipped"})
 				} else {
 					cfg.APIKey = key
 					version, err := gatewayCheck(ctx, cfg, g)
@@ -127,14 +142,25 @@ gateway once (GET info) to prove the whole setup works.`,
 			} else {
 				rows := make([][]string, 0, len(lines))
 				for _, l := range lines {
-					status := l.Status
-					if i := strings.IndexByte(status, '\n'); i >= 0 {
-						status = status[:i] + " (see 'ufi config --help')"
-					}
-					rows = append(rows, []string{l.Name, l.Value, status})
+					rows = append(rows, []string{l.Name, l.Value, l.Status})
 				}
 				if err := printTable(g.app.Out, []string{"SETTING", "VALUE", "STATUS"}, rows); err != nil {
 					return err
+				}
+				// The full advice goes below the table, where multi-line
+				// messages stay readable.
+				var fix strings.Builder
+				for _, l := range lines {
+					if l.Detail == "" {
+						continue
+					}
+					msg := strings.ReplaceAll(sanitizeLines(l.Detail), "\n", "\n    ")
+					fix.WriteString("  " + l.Name + ": " + msg + "\n")
+				}
+				if fix.Len() > 0 {
+					if _, err := fmt.Fprintf(g.app.Out, "\nTo fix:\n%s", fix.String()); err != nil {
+						return err
+					}
 				}
 			}
 			if !ok {
@@ -145,6 +171,39 @@ gateway once (GET info) to prove the whole setup works.`,
 	}
 	cmd.Flags().BoolVar(&check, "check", false, "also run the key command and call the gateway once")
 	return cmd
+}
+
+const notSet = "(not set)"
+
+// shortStatus names a problem in a word or two for the table; the full
+// message goes under "To fix".
+func shortStatus(err error) string {
+	var apiErr *unifi.APIError
+	switch {
+	case errors.Is(err, unifi.ErrMissingHost), errors.Is(err, unifi.ErrMissingKey), errors.Is(err, unifi.ErrMissingFingerprint):
+		return "missing"
+	case errors.Is(err, unifi.ErrKeyConflict), errors.Is(err, unifi.ErrTLSConflict):
+		return "conflict"
+	case errors.Is(err, unifi.ErrBadHost), errors.Is(err, unifi.ErrBadFingerprint), errors.Is(err, unifi.ErrBadCAFile):
+		return "invalid"
+	case errors.Is(err, unifi.ErrKeySource):
+		return "unreadable"
+	case errors.Is(err, unifi.ErrCertUntrusted), errors.Is(err, unifi.ErrCertMismatch):
+		return "untrusted"
+	case errors.As(err, &apiErr) && (apiErr.StatusCode == http.StatusUnauthorized || apiErr.StatusCode == http.StatusForbidden):
+		return "key rejected"
+	}
+	return "failed"
+}
+
+// sanitizeLines removes terminal controls from each line of s, keeping
+// the line breaks.
+func sanitizeLines(s string) string {
+	parts := strings.Split(s, "\n")
+	for i, p := range parts {
+		parts[i] = sanitize(p)
+	}
+	return strings.Join(parts, "\n")
 }
 
 // tlsValue says how the certificate will be checked, or shows the raw

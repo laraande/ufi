@@ -1,0 +1,13 @@
+SETTING      VALUE      STATUS
+HOST         (not set)  missing
+CERTIFICATE  -          needs HOST
+API KEY      (not set)  missing
+
+To fix:
+  HOST: UFI_HOST is not set (example: https://192.168.1.1)
+  API KEY: no API key source is set. Set one of:
+      UFI_API_KEY          the key itself
+      UFI_API_KEY_FILE     a file that holds the key
+      UFI_API_KEY_COMMAND  a command that prints the key, e.g. "pass show unifi/api-key"
+    or run ufi from a systemd unit with LoadCredentialEncrypted=ufi-api-key.
+    Create a key in UniFi Network: Settings > Control Plane > Integrations
