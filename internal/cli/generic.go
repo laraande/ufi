@@ -35,7 +35,7 @@ Not available through this API: routes, port forwards, DHCP leases, port
 profiles, events and historical statistics.`,
 		Example: `  ufi resources
   ufi resources --json`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(*cobra.Command, []string) error {
 			return printCatalog(g)
 		},
@@ -107,7 +107,7 @@ are always printed as JSON.`,
   ufi list firewall-policy-ordering --param sourceFirewallZoneId=<id> --param destinationFirewallZoneId=<id>
   ufi list dns-policies --json
   ufi list info`,
-		Args:              cobra.MaximumNArgs(1),
+		Args:              argsBetween(0, 1),
 		ValidArgsFunction: cobra.FixedCompletions(resourceNames(), cobra.ShellCompDirectiveNoFileComp),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 {
@@ -192,14 +192,15 @@ func showCmd(g *globals) *cobra.Command {
 radios, IP configuration), so the output is always JSON (--json has no
 effect).
 
-Some resources have sub-reads, e.g. 'stats' for devices and 'references'
-for networks; 'ufi resources' lists them.`,
+Some resources have sub-reads, e.g. 'stats' for devices; 'ufi resources'
+lists them. (The networks 'references' sub-read returns HTTP 500 on UniFi
+Network 11.0.104; use 'ufi network-usage' instead.)`,
 		Example: `  ufi show devices <device-id>
   ufi show devices <device-id> stats
   ufi show networks <network-id>
-  ufi show networks <network-id> references
+  ufi show wifi <broadcast-id>
   ufi show firewall-policies <policy-id>`,
-		Args: cobra.RangeArgs(2, 3),
+		Args: argsBetween(2, 3),
 		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 			if len(args) == 0 {
 				return resourceNames(), cobra.ShellCompDirectiveNoFileComp
@@ -255,7 +256,7 @@ Only GET is possible; the client refuses every other method.`,
   ufi get sites
   ufi get 'sites/{siteId}/devices?limit=5'
   ufi get sites/{siteId}/wans`,
-		Args: cobra.ExactArgs(1),
+		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path := args[0]
 			if _, _, err := unifi.CleanPath(strings.ReplaceAll(path, "{siteId}", "x")); err != nil {

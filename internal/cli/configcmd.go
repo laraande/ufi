@@ -12,8 +12,41 @@ import (
 	"github.com/laraande/ufi/internal/unifi"
 )
 
-// errConfig marks 'ufi config' finding a problem it has already printed.
-var errConfig = errors.New("configuration is incomplete; see above")
+// configResult says which part of 'ufi config' failed, after the details
+// have been printed.
+func configResult(failed []string, gatewayOK, json bool) error {
+	where := "'To fix' above"
+	if json {
+		where = "the detail fields"
+	}
+	switch {
+	case len(failed) == 1:
+		return fmt.Errorf("%s needs attention; see %s", failed[0], where)
+	case len(failed) > 1:
+		return fmt.Errorf("%s need attention; see %s", joinAnd(failed), where)
+	case !gatewayOK:
+		return fmt.Errorf("settings look right, but the gateway check failed; see %s", where)
+	}
+	return nil
+}
+
+// joinAnd joins names as "A", "A and B" or "A, B and C".
+func joinAnd(names []string) string {
+	if len(names) <= 1 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
+}
+
+// shortFingerprint shortens a pinned fingerprint for the table; --json
+// keeps it whole.
+func shortFingerprint(v string) string {
+	fp, ok := strings.CutPrefix(v, "pinned ")
+	if !ok || len(fp) < 30 {
+		return v
+	}
+	return "pinned " + fp[:8] + "…" + fp[len(fp)-5:]
+}
 
 func configCmd(g *globals) *cobra.Command {
 	var check bool
@@ -50,9 +83,11 @@ Setting more than one of these is an error. With none set, ufi uses the
 systemd credential "ufi-api-key" ($CREDENTIALS_DIRECTORY/ufi-api-key)
 when it runs in a unit with LoadCredential= or LoadCredentialEncrypted=.
 
---json prints one object per setting (host, certificate, api_key and, with
---check, gateway): {value, status, detail, note}. detail says what to fix;
-note is information that needs no fix.
+--json prints {ok, settings: [{name, value, status, detail, note}]}, one
+setting each for host, certificate, api_key and, with --check, gateway, in
+that order. value is null when unset; detail says what to fix; note is
+information that needs no fix. Example: ufi config --json | jq
+'.settings[] | select(.name == "api_key") | .status'.
 
 ufi config reads key files to check them but never runs the key command.
 --check also runs the command if that is the source, then calls the
@@ -63,7 +98,7 @@ gateway once (GET info) to prove the whole setup works.`,
   # Try a key source, with UFI_HOST and UFI_CERT_SHA256 already set:
   UFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
   UFI_API_KEY_FILE=/run/secrets/ufi-api-key ufi config --json`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			getenv := g.getenv
@@ -100,7 +135,11 @@ gateway once (GET info) to prove the whole setup works.`,
 				lines = append(lines, line{Name: "CERTIFICATE", Value: "-", Status: "needs HOST"})
 			} else {
 				err = unifi.TLSFrom(getenv, &cfg)
-				add("CERTIFICATE", tlsValue(cfg, err, getenv), err)
+				value := tlsValue(cfg, err, getenv)
+				if value == "" {
+					value = notSet
+				}
+				add("CERTIFICATE", value, err)
 			}
 
 			src, srcErr := unifi.ResolveKeySource(getenv)
@@ -149,18 +188,46 @@ gateway once (GET info) to prove the whole setup works.`,
 				}
 			}
 
-			if g.json {
-				m := map[string]line{}
-				for _, l := range lines {
-					m[strings.ToLower(strings.ReplaceAll(l.Name, " ", "_"))] = l
+			var failed []string
+			gatewayOK := true
+			for _, l := range lines {
+				if l.Detail == "" {
+					continue
 				}
-				if err := printJSON(g.app.Out, m); err != nil {
+				if l.Name == "GATEWAY" {
+					gatewayOK = false
+				} else {
+					failed = append(failed, l.Name)
+				}
+			}
+
+			if g.json {
+				type jsonSetting struct {
+					Name   string  `json:"name"`
+					Value  *string `json:"value"` // null when not set
+					Status string  `json:"status"`
+					Detail string  `json:"detail,omitempty"`
+					Note   string  `json:"note,omitempty"`
+				}
+				out := struct {
+					OK       bool          `json:"ok"`
+					Settings []jsonSetting `json:"settings"`
+				}{OK: ok}
+				for _, l := range lines {
+					s := jsonSetting{Name: strings.ToLower(strings.ReplaceAll(l.Name, " ", "_")), Status: l.Status, Detail: l.Detail, Note: l.Note}
+					if l.Value != notSet && l.Value != "-" && l.Value != "" {
+						v := l.Value
+						s.Value = &v
+					}
+					out.Settings = append(out.Settings, s)
+				}
+				if err := printJSON(g.app.Out, out); err != nil {
 					return err
 				}
 			} else {
 				rows := make([][]string, 0, len(lines))
 				for _, l := range lines {
-					rows = append(rows, []string{l.Name, l.Value, l.Status})
+					rows = append(rows, []string{l.Name, shortFingerprint(l.Value), l.Status})
 				}
 				if err := printTable(g.app.Out, []string{"SETTING", "VALUE", "STATUS"}, rows); err != nil {
 					return err
@@ -191,10 +258,7 @@ gateway once (GET info) to prove the whole setup works.`,
 					}
 				}
 			}
-			if !ok {
-				return errConfig
-			}
-			return nil
+			return configResult(failed, gatewayOK, g.json)
 		},
 	}
 	cmd.Flags().BoolVar(&check, "check", false, "also run the key command and call the gateway once")

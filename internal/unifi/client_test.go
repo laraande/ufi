@@ -1,11 +1,16 @@
 package unifi_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/laraande/ufi/internal/unifi"
@@ -104,8 +109,8 @@ func TestAPIErrors(t *testing.T) {
 			apiErr.Code != "api.authentication.missing-credentials" {
 			t.Fatalf("err = %#v", err)
 		}
-		if !strings.Contains(err.Error(), unifi.EnvAPIKey) {
-			t.Errorf("401 message should mention %s: %v", unifi.EnvAPIKey, err)
+		if !strings.Contains(err.Error(), "check the API key; 'ufi config'") {
+			t.Errorf("401 message should point to ufi config: %v", err)
 		}
 		if apiErr.RequestID != "test-request" || !strings.Contains(err.Error(), "request id test-request") {
 			t.Errorf("message should carry the request id: %v", err)
@@ -217,3 +222,104 @@ func TestNewValidates(t *testing.T) {
 		t.Errorf("empty key: %v", err)
 	}
 }
+
+func TestNetworkErrorsAreExplained(t *testing.T) {
+	t.Parallel()
+	// A slow console: the request times out.
+	srv := unifitest.New(t)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	srv.Handle("slow", func(_ http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	})
+	c, err := unifi.New(srv.Config(), unifi.WithTimeout(50*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.GetRaw(t.Context(), "slow", nil)
+	if !errors.Is(err, unifi.ErrUnreachable) || !strings.Contains(err.Error(), "no response from 127.0.0.1") ||
+		!strings.Contains(err.Error(), "within 50ms (GET slow)") || !strings.Contains(err.Error(), "--timeout") {
+		t.Errorf("timeout: %v", err)
+	}
+
+	// Nothing listening: connection refused.
+	gone := unifitest.New(t)
+	cfg := gone.Config()
+	gone.Close()
+	c, err = unifi.New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.GetRaw(t.Context(), "sites", nil); !errors.Is(err, unifi.ErrUnreachable) || !strings.Contains(err.Error(), "refused the connection") ||
+		!strings.Contains(err.Error(), unifi.EnvHost) {
+		t.Errorf("refused: %v", err)
+	}
+
+	// A cancelled context is not reported as unreachable.
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := srv.Client(t).GetRaw(ctx, "sites", nil); errors.Is(err, unifi.ErrUnreachable) || !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled: %v", err)
+	}
+}
+
+func TestExplainNetworkCases(t *testing.T) {
+	t.Parallel()
+	host, _ := url.Parse("https://unifi.lan")
+	for _, tc := range []struct {
+		name        string
+		err         error
+		unreachable bool
+		want        string
+	}{
+		{"dial refused", &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}, true, "refused the connection"},
+		{"dial other", &net.OpError{Op: "dial", Err: errors.New("boom")}, true, "unifi.lan: boom"},
+		{"TLS alert from the console", &net.OpError{Op: "remote error", Err: errors.New("tls: handshake failure")}, false, "handshake failure"},
+		{"reset mid-read", &net.OpError{Op: "read", Err: syscall.ECONNRESET}, false, ""},
+		{"DNS timeout is DNS", &net.DNSError{Name: "unifi.lan", IsTimeout: true}, true, "cannot resolve unifi.lan"},
+		{"TLS handshake timeout", handshakeTimeout{}, true, "accepted the connection but did not complete the TLS handshake"},
+		{"cancelled", context.Canceled, false, ""},
+	} {
+		err := unifi.ExplainNetwork(tc.err, host, "sites", time.Second)
+		if errors.Is(err, unifi.ErrUnreachable) != tc.unreachable || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v", tc.name, err)
+		}
+		if tc.unreachable && !strings.Contains(err.Error(), "UFI_HOST or --host") {
+			t.Errorf("%s: hint should name both sources: %v", tc.name, err)
+		}
+	}
+}
+
+// A console that sends headers and then stalls is explained too.
+func TestBodyReadTimeoutIsExplained(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	srv.Handle("stall", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"data":`))
+		w.(http.Flusher).Flush()
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	})
+	c, err := unifi.New(srv.Config(), unifi.WithTimeout(100*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.GetRaw(t.Context(), "stall", nil); !errors.Is(err, unifi.ErrUnreachable) || !strings.Contains(err.Error(), "no response from") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// handshakeTimeout mimics net/http's TLS handshake timeout error.
+type handshakeTimeout struct{}
+
+func (handshakeTimeout) Error() string   { return "net/http: TLS handshake timeout" }
+func (handshakeTimeout) Timeout() bool   { return true }
+func (handshakeTimeout) Temporary() bool { return true }

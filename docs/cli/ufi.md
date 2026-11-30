@@ -38,7 +38,8 @@ show, get and internal-get always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
-Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or configuration
+error, 130 interrupted (Ctrl-C).
 
 ```
 ufi [flags]
@@ -79,6 +80,7 @@ ufi [flags]
 ### SEE ALSO
 
 * [ufi clients](ufi_clients.md)	 - List connected clients
+* [ufi completion](ufi_completion.md)	 - Generate the autocompletion script for the specified shell
 * [ufi config](ufi_config.md)	 - Show where ufi gets its settings and API key, and test them
 * [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
 * [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON

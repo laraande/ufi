@@ -1,6 +1,6 @@
 SUBSYSTEM  STATUS   USERS  TX RATE    RX RATE     DETAIL
-wlan       warning  18     20.0 Mb/s  320.0 kb/s  
+wlan       warning  18     20.0 Mb/s  320.0 kb/s
 wan        ok              96.0 kb/s  7.2 Mb/s    WAN IP 192.0.2.10
-www        ok              96.0 kb/s  7.2 Mb/s    latency 12 ms, speed test 941.2/40.5 Mbit/s
-lan        ok       3      0          0           
-vpn        ok              0          0           
+www        ok              96.0 kb/s  7.2 Mb/s    latency 12 ms, speed test 941.2/40.5 Mb/s
+lan        ok       3      0 b/s      0 b/s
+vpn        ok              0 b/s      0 b/s

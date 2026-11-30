@@ -17,9 +17,10 @@ import (
 
 // Exit codes.
 const (
-	ExitOK    = 0
-	ExitUsage = 1
-	ExitAPI   = 2
+	ExitOK          = 0
+	ExitUsage       = 1
+	ExitAPI         = 2
+	ExitInterrupted = 130 // Ctrl-C, as shells report SIGINT
 )
 
 // App holds the dependencies of the command tree.
@@ -199,7 +200,8 @@ show, get and internal-get always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
-Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.`
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or configuration
+error, 130 interrupted (Ctrl-C).`
 
 const rootExample = `  # Once: the gateway, its certificate, and where the key comes from
   # (any password manager or secrets agent)
@@ -246,7 +248,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 			}
 			if g.host != "" {
 				if _, err := unifi.ParseHost(g.host); err != nil {
-					return usageError{fmt.Errorf("--host: %w", err)}
+					return usagef("--host is invalid: %s", strings.TrimPrefix(err.Error(), unifi.ErrBadHost.Error()+": "))
 				}
 			}
 			g.started = true
@@ -259,7 +261,6 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	root.SetOut(app.Out)
 	root.SetErr(app.Err)
 	root.SetFlagErrorFunc(func(_ *cobra.Command, err error) error { return usageError{err} })
-	root.CompletionOptions.HiddenDefaultCmd = true
 
 	pf := root.PersistentFlags()
 	pf.BoolVar(&g.json, "json", false, "print JSON instead of a table")
@@ -294,7 +295,10 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		&cobra.Group{ID: integrationGroup, Title: "Integration API commands:"},
 		&cobra.Group{ID: internalGroup, Title: "Internal API commands (undocumented, may change with any Network release):"},
 	)
+	root.SetHelpCommand(helpCmd())
 	root.SetHelpCommandGroupID(setupGroup)
+	root.SetCompletionCommandGroupID(setupGroup)
+	root.InitDefaultCompletionCmd() // now, so it shows in --help and docs/cli
 	root.AddCommand(
 		trafficCmd(g),
 		portsCmd(g),
@@ -317,12 +321,72 @@ func Execute(ctx context.Context, app *App, args []string) int {
 		args = []string{} // cobra would otherwise read os.Args
 	}
 	root.SetArgs(args)
-	err := root.ExecuteContext(ctx)
+	cmd, err := root.ExecuteContextC(ctx)
 	if err == nil || errors.Is(err, errVersionShown) {
 		return ExitOK
 	}
-	_, _ = fmt.Fprintln(app.Err, "ufi: "+err.Error())
-	return exitCode(err, g.started)
+	if ctx.Err() != nil {
+		_, _ = fmt.Fprintln(app.Err, "ufi: interrupted")
+		return ExitInterrupted
+	}
+	msg, code := err.Error(), exitCode(err, g.started)
+	switch {
+	case code == ExitUsage && cmd != nil && cmd.Name() != "help": // help errors name 'ufi --help' themselves
+		msg = strings.TrimRight(msg, "\n") + "\nRun '" + cmd.CommandPath() + " --help' for usage."
+	case isSetupError(err) && (cmd == nil || cmd.Name() != "config"):
+		msg += "\nRun 'ufi config' to check your setup."
+	}
+	_, _ = fmt.Fprintln(app.Err, "ufi: "+msg)
+	return code
+}
+
+// isSetupError reports whether err is about ufi's settings, where
+// 'ufi config' shows what is wrong.
+func isSetupError(err error) bool {
+	for _, target := range []error{
+		unifi.ErrMissingHost, unifi.ErrBadHost, unifi.ErrMissingFingerprint, unifi.ErrBadFingerprint,
+		unifi.ErrBadCAFile, unifi.ErrTLSConflict, unifi.ErrMissingKey, unifi.ErrKeyConflict, unifi.ErrKeySource,
+	} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
+}
+
+// helpCmd replaces cobra's help command, which prints the full usage and
+// exits 0 for an unknown topic.
+func helpCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:   "help [command]",
+		Short: "Help about any command",
+		Long:  "Show the help for any command, e.g. 'ufi help config'.",
+		// Complete command names, as cobra's own help command does.
+		ValidArgsFunction: func(c *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+			cmd, _, err := c.Root().Find(args)
+			if err != nil {
+				return nil, cobra.ShellCompDirectiveNoFileComp
+			}
+			var names []string
+			for _, sub := range cmd.Commands() {
+				if sub.IsAvailableCommand() && strings.HasPrefix(sub.Name(), toComplete) {
+					names = append(names, sub.Name()+"\t"+sub.Short)
+				}
+			}
+			return names, cobra.ShellCompDirectiveNoFileComp
+		},
+		RunE: func(c *cobra.Command, args []string) error {
+			cmd, _, err := c.Root().Find(args)
+			if err != nil || (cmd == c.Root() && len(args) > 0) {
+				return usagef("unknown help topic %q; run 'ufi --help' for the list of commands", strings.Join(args, " "))
+			}
+			// Like 'ufi <cmd> --help' (extra words after the command are
+			// ignored, as cobra does); set up the flags cobra adds only to
+			// the command it runs.
+			cmd.InitDefaultHelpFlag()
+			return cmd.Help()
+		},
+	}
 }
 
 func exitCode(err error, started bool) int {

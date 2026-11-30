@@ -16,3 +16,6 @@ func SetMaxBody(n int64) (restore func()) {
 
 // Truncate exposes truncate for tests.
 var Truncate = truncate
+
+// ExplainNetwork exposes explainNetwork for tests.
+var ExplainNetwork = explainNetwork

@@ -1,5 +1,5 @@
 NAME               IP          NETWORK  VIA                    TX        RX         TX RATE    RX RATE    MAC
 client-3           10.0.2.241  Default  Office Switch port 2   5.0 GiB   300.0 MiB  1.0 Mb/s   12.0 kb/s  02:00:00:00:00:03
 client-2           10.0.1.50   Default  Living Room AP (Home)  40.0 MiB  8.0 MiB    20.0 Mb/s  250 b/s    02:00:00:00:00:02
-lab01              10.0.4.103  Lab      Switch Flex XG port 1  1.0 MiB   2.0 KiB    0          0          00:00:5e:00:53:31
-00:00:5e:00:53:32  10.0.1.51   IoT      00:00:5e:00:53:99      0 B       0 B        0          0          00:00:5e:00:53:32
+lab01              10.0.4.103  Lab      Switch Flex XG port 1  1.0 MiB   2.0 KiB    0 b/s      0 b/s      00:00:5e:00:53:31
+00:00:5e:00:53:32  10.0.1.51   IoT      00:00:5e:00:53:99      0 B       0 B        0 b/s      0 b/s      00:00:5e:00:53:32

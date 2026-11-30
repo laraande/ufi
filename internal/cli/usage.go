@@ -53,7 +53,7 @@ An SSID on the "native" network counts toward the default network.
 firewallPolicies: {asSource, asDestination}}.`,
 		Example: `  ufi network-usage
   ufi network-usage --json | jq '.[] | {name: .network.name, ssids: [.ssids[].name]}'`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			list := func(name string) ([]object, error) {
 				r, err := unifi.LookupResource(name)

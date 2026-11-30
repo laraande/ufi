@@ -77,9 +77,18 @@ func TestConfigCommand(t *testing.T) {
 	}
 
 	r = runEnv(t, with(map[string]string{unifi.EnvAPIKey: unifitest.APIKey}), "config", "--json")
-	var m map[string]struct{ Value, Status string }
-	if err := json.Unmarshal([]byte(r.out), &m); err != nil || m["api_key"].Value != "UFI_API_KEY" || m["host"].Status != "ok" {
-		t.Errorf("json: %v %+v", err, m)
+	var c configJSON
+	err := json.Unmarshal([]byte(r.out), &c)
+	if err != nil || !c.OK || len(c.Settings) != 3 || c.Settings[0].Name != "host" ||
+		c.setting("api_key").Value == nil || *c.setting("api_key").Value != "UFI_API_KEY" || c.setting("host").Status != "ok" {
+		t.Errorf("json: %v %+v", err, c)
+	}
+	// Unset values are null, not "(not set)".
+	r = runEnv(t, nil, "config", "--json")
+	c = configJSON{}
+	if err := json.Unmarshal([]byte(r.out), &c); err != nil || c.OK || c.setting("host").Value != nil || c.setting("host").Status != "missing" ||
+		!strings.Contains(r.err, "HOST and API KEY need attention; see the detail fields") || strings.Contains(r.out, `\u003e`) {
+		t.Errorf("json unset: %v %+v\n%s%s", err, c, r.out, r.err)
 	}
 
 	// A wrong key fails the gateway check (exit 2) without printing the key.
@@ -242,7 +251,7 @@ func TestCertificateModes(t *testing.T) {
 	if r.code != 0 || !strings.Contains(r.out, host+" (--host)") || strings.Contains(r.out, "192.0.2.1") {
 		t.Errorf("config --host: code %d\n%s", r.code, r.out)
 	}
-	if r := runEnv(t, e, "--host", "http://"+srv.Config().Host.Host, "sites"); r.code != cli.ExitUsage || !strings.Contains(r.err, "--host:") {
+	if r := runEnv(t, e, "--host", "http://"+srv.Config().Host.Host, "sites"); r.code != cli.ExitUsage || !strings.Contains(r.err, "--host is invalid") {
 		t.Errorf("--host http: code %d: %s", r.code, r.err)
 	}
 }
@@ -302,4 +311,28 @@ func TestDocsNeverPinFromALiveCommand(t *testing.T) {
 	if !live.MatchString(`export UFI_CERT_SHA256="$(openssl s_client ...)"`) {
 		t.Error("pattern no longer catches the bad form")
 	}
+}
+
+// configJSON is the shape of 'ufi config --json'.
+type configJSON struct {
+	OK       bool `json:"ok"`
+	Settings []struct {
+		Name                 string
+		Value                *string
+		Status, Detail, Note string
+	} `json:"settings"`
+}
+
+// setting returns the named setting, or a zero value.
+func (c configJSON) setting(name string) (s struct {
+	Name                 string
+	Value                *string
+	Status, Detail, Note string
+}) {
+	for _, x := range c.Settings {
+		if x.Name == name {
+			return x
+		}
+	}
+	return s
 }

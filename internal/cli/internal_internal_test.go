@@ -20,7 +20,7 @@ func TestFormatting(t *testing.T) {
 		{bitRate(124999.9), "1.0 Mb/s"}, // not "1000.0 kb/s"
 		{bitRate(124.95), "1.0 kb/s"},
 		{bitRate(1e15), "8000.0 Tb/s"}, // stays in the largest unit
-		{bitRate(0), "0"},
+		{bitRate(0), "0 b/s"},
 		{bitRate(100), "800 b/s"},
 		{bitRate(125000.5), "1.0 Mb/s"},
 		{bitRate(2.5e9), "20.0 Gb/s"},

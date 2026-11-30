@@ -336,7 +336,20 @@ The full reference is in [`docs/cli/`](docs/cli/ufi.md) (generated from `--help`
 |---|---|
 | 0 | OK |
 | 1 | Usage error: bad command, flag or argument, unknown resource, or the site can't be chosen |
-| 2 | API, auth, TLS or configuration error |
+| 2 | API, auth, TLS, network or configuration error |
+| 130 | Interrupted (Ctrl-C) |
+
+Errors go to stderr and say what to do next: usage errors point to the
+command's `--help`, and settings problems to `ufi config`.
+
+### Shell completion
+
+```sh
+source <(ufi completion zsh)    # or bash; add to your shell profile to keep it
+ufi completion fish | source
+```
+
+`ufi completion --help` shows how to install it permanently.
 
 ### What the API does not expose
 

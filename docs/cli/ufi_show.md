@@ -8,8 +8,9 @@ Show one item of a resource as JSON. Detail objects are nested (ports,
 radios, IP configuration), so the output is always JSON (--json has no
 effect).
 
-Some resources have sub-reads, e.g. 'stats' for devices and 'references'
-for networks; 'ufi resources' lists them.
+Some resources have sub-reads, e.g. 'stats' for devices; 'ufi resources'
+lists them. (The networks 'references' sub-read returns HTTP 500 on UniFi
+Network 11.0.104; use 'ufi network-usage' instead.)
 
 ```
 ufi show <resource> <id> [sub] [flags]
@@ -21,7 +22,7 @@ ufi show <resource> <id> [sub] [flags]
   ufi show devices <device-id>
   ufi show devices <device-id> stats
   ufi show networks <network-id>
-  ufi show networks <network-id> references
+  ufi show wifi <broadcast-id>
   ufi show firewall-policies <policy-id>
 ```
 

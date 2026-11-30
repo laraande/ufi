@@ -1,6 +1,6 @@
 DEVICE          PORT  NAME    LINK      CLIENTS   TX       RX         ERRORS  DROPS  POE
-Office Switch   1     Uplink  10G       (uplink)  9.0 GiB  12.0 GiB   0       0      
+Office Switch   1     Uplink  10G       (uplink)  9.0 GiB  12.0 GiB   0       0
 Office Switch   2     Port 2  1G        client-3  5.0 GiB  300.0 MiB  3       7      2.3 W
-Office Switch   3     Port 3  down                0 B      0 B        0       0      
-Office Switch   4     Port 4  disabled            0 B      0 B        0       0      
-Switch Flex XG  1     Port 1  100M      lab01     1.0 MiB  2.0 KiB    0       0      
+Office Switch   3     Port 3  down                0 B      0 B        0       0
+Office Switch   4     Port 4  disabled            0 B      0 B        0       0
+Switch Flex XG  1     Port 1  100M      lab01     1.0 MiB  2.0 KiB    0       0
