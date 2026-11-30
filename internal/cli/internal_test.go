@@ -226,22 +226,22 @@ func TestInternalSiteWithoutReference(t *testing.T) {
 	t.Parallel()
 	srv := internalServer(t)
 	srv.SetList("sites", map[string]any{"id": srv.SiteID, "name": "Default"})
-	for _, args := range [][]string{{"traffic"}, {"ports"}, {"health"}, {"internal-get", "s/{site}/stat/sta"}} {
+	for _, args := range [][]string{{"traffic"}, {"ports"}, {"health"}, {"internal-api", "s/{site}/stat/sta"}} {
 		r := run(t, srv, args...)
 		if r.code != cli.ExitAPI || !strings.Contains(r.err, "has no internalReference") {
 			t.Errorf("%v: code %d, err %q", args, r.code, r.err)
 		}
 	}
 	// A path without {site} does not need it.
-	if r := run(t, srv, "internal-get", "s/default/stat/health"); r.code != 0 {
-		t.Errorf("internal-get without {site}: code %d, err %q", r.code, r.err)
+	if r := run(t, srv, "internal-api", "s/default/stat/health"); r.code != 0 {
+		t.Errorf("internal-api without {site}: code %d, err %q", r.code, r.err)
 	}
 }
 
 func TestInternalGet(t *testing.T) {
 	t.Parallel()
 	srv := internalServer(t)
-	r := run(t, srv, "internal-get", "s/{site}/stat/health")
+	r := run(t, srv, "internal-api", "s/{site}/stat/health")
 	if r.code != 0 || !strings.Contains(r.out, `"subsystem": "wan"`) {
 		t.Errorf("health: code %d, out %q, err %q", r.code, r.out, r.err)
 	}
@@ -252,19 +252,19 @@ func TestInternalGet(t *testing.T) {
 	if !slices.Contains(paths, unifitest.InternalPrefix+"s/default/stat/health") {
 		t.Errorf("{site} not replaced by the internal reference: %v", paths)
 	}
-	if r := run(t, srv, "internal-get", "s/{site}/stat/nothing"); r.code != cli.ExitAPI {
+	if r := run(t, srv, "internal-api", "s/{site}/stat/nothing"); r.code != cli.ExitAPI {
 		t.Errorf("404: code %d, err %q", r.code, r.err)
 	}
-	if r := run(t, srv, "internal-get", "../integration/v1/sites"); r.code != cli.ExitUsage {
+	if r := run(t, srv, "internal-api", "../integration/v1/sites"); r.code != cli.ExitUsage {
 		t.Errorf("bad path: code %d, err %q", r.code, r.err)
 	}
-	if r := run(t, srv, "internal-get", "https://gw/x"); r.code != cli.ExitUsage || !strings.Contains(r.err, "/proxy/network/api") {
+	if r := run(t, srv, "internal-api", "https://gw/x"); r.code != cli.ExitUsage || !strings.Contains(r.err, "/proxy/network/api") {
 		t.Errorf("URL: code %d, err %q", r.code, r.err)
 	}
 	// Configuration paths hold credentials and are refused before any request.
 	before := len(srv.Requests())
 	for _, p := range []string{"s/{site}/rest/wlanconf", "s/{site}/get/setting/mgmt", "s/{site}/stat/../rest/wlanconf"} {
-		if r := run(t, srv, "internal-get", p); r.code != cli.ExitUsage || !strings.Contains(r.err, `"`+p+`"`) {
+		if r := run(t, srv, "internal-api", p); r.code != cli.ExitUsage || !strings.Contains(r.err, `"`+p+`"`) {
 			t.Errorf("%s: code %d, err %q", p, r.code, r.err)
 		}
 	}

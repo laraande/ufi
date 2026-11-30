@@ -39,7 +39,7 @@ scripts): if ufi can't do it, say so.
 | `ufi network-usage` | Per VLAN: firewall zone, SSIDs, policy counts from/to its zone |
 | `ufi list <resource>` | Any list, e.g. `firewall-zones`, `firewall-policies`, `wans`, `dns-policies`, `vpn-servers` |
 | `ufi show <resource> <id> [sub]` | One item in full (JSON), e.g. `ufi show devices <id> stats` |
-| `ufi get <path>` | Raw GET of an Integration API path; `{siteId}` is filled in |
+| `ufi api <path>` | Raw GET of an Integration API path; `{siteId}` is filled in |
 
 ### Internal API commands (undocumented)
 
@@ -55,9 +55,9 @@ rather than guessing.
 | `ufi ports` | Switch and gateway ports: link speed, wired clients, bytes, errors, drops, PoE |
 | `ufi ports <device>` | Ports of one device (name, model or MAC) |
 | `ufi health` | Status and throughput of WAN, internet (latency, speed test), LAN, WiFi, VPN |
-| `ufi internal-get <path>` | Raw GET of an internal statistics path, e.g. `ufi internal-get 's/{site}/stat/sta'` |
+| `ufi internal-api <path>` | Raw GET of an internal statistics path, e.g. `ufi internal-api 's/{site}/stat/sta'` |
 
-`internal-get` allows only `s/{site}/stat/...` paths, and ufi replaces
+`internal-api` allows only `s/{site}/stat/...` paths, and ufi replaces
 secret fields (`x_authkey`, `x_passphrase`, tokens, passwords, keys) with
 `REDACTED` in all internal API output. Don't try to get around either: never
 try to read WiFi passphrases, device keys or other credentials, even if

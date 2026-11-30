@@ -34,7 +34,7 @@ Get the fingerprint of a self-signed console with:
 Output is a table by default. --json prints JSON instead: the API's objects
 unchanged and in the API's order for data commands, and a shape of ufi's
 own, described in their help, for network-usage, ports, config and version.
-show, get and internal-get always print JSON.
+show, api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
@@ -62,7 +62,7 @@ ufi [flags]
   ufi resources                     # everything ufi can read
   ufi list firewall-policies
   ufi show devices <device-id>
-  ufi get sites/{siteId}/wans
+  ufi api sites/{siteId}/wans
 ```
 
 ### Options
@@ -79,13 +79,13 @@ ufi [flags]
 
 ### SEE ALSO
 
+* [ufi api](ufi_api.md)	 - GET any Integration API path (raw) and print the JSON
 * [ufi clients](ufi_clients.md)	 - List connected clients
 * [ufi completion](ufi_completion.md)	 - Generate the autocompletion script for the specified shell
 * [ufi config](ufi_config.md)	 - Show where ufi gets its settings and API key, and test them
 * [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
-* [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON
 * [ufi health](ufi_health.md)	 - Site health: status and throughput of WAN, internet, LAN, WiFi, VPN
-* [ufi internal-get](ufi_internal-get.md)	 - GET a statistics path (s/{site}/stat/...) of the internal API
+* [ufi internal-api](ufi_internal-api.md)	 - GET a statistics path (s/{site}/stat/...) of the internal API
 * [ufi list](ufi_list.md)	 - List any resource (networks, firewall policies, WANs, ...)
 * [ufi network-usage](ufi_network-usage.md)	 - Show what uses each network: firewall zone, SSIDs, policies
 * [ufi networks](ufi_networks.md)	 - List networks and VLANs with their subnets

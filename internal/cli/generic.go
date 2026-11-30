@@ -242,20 +242,21 @@ Network 11.0.104; use 'ufi network-usage' instead.)`,
 	}, g)
 }
 
-func getCmd(g *globals) *cobra.Command {
+func apiCmd(g *globals) *cobra.Command {
 	return alwaysJSON(&cobra.Command{
-		Use:   "get <path>",
-		Short: "GET any Integration API path and print the JSON",
+		Use:     "api <path>",
+		Aliases: []string{"get"},
+		Short:   "GET any Integration API path (raw) and print the JSON",
 		Long: `Raw escape hatch: GET a path relative to /proxy/network/integration/v1
 and pretty-print the response, which is always JSON (--json has no effect).
 A leading "/" or "v1/" is optional, and a query string is allowed. "{siteId}"
 in the path is replaced with the selected site's id (see --site).
 
 Only GET is possible; the client refuses every other method.`,
-		Example: `  ufi get info
-  ufi get sites
-  ufi get 'sites/{siteId}/devices?limit=5'
-  ufi get sites/{siteId}/wans`,
+		Example: `  ufi api info
+  ufi api sites
+  ufi api 'sites/{siteId}/devices?limit=5'
+  ufi api sites/{siteId}/wans`,
 		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path := args[0]

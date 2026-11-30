@@ -178,7 +178,7 @@ func TestJSONOutputIsUnchangedAPIData(t *testing.T) {
 			}
 		})
 	}
-	for _, args := range [][]string{{"resources", "--json"}, {"list", "clients", "--json"}, {"get", "sites"}, {"show", "devices", "00000000-0000-4000-8000-000000000016", "stats"}} {
+	for _, args := range [][]string{{"resources", "--json"}, {"list", "clients", "--json"}, {"api", "sites"}, {"show", "devices", "00000000-0000-4000-8000-000000000016", "stats"}} {
 		if args[0] == "show" {
 			addSynthetic(srv)
 		}
@@ -285,11 +285,11 @@ func TestExitCodes(t *testing.T) {
 		{"missing param", srv, []string{"list", "firewall-policy-ordering"}, cli.ExitUsage},
 		{"bad param", srv, []string{"list", "firewall-policy-ordering", "--param", "x"}, cli.ExitUsage},
 		{"filter on singleton", srv, []string{"list", "info", "--filter", "x"}, cli.ExitUsage},
-		{"get absolute url", srv, []string{"get", "https://example.com/x"}, cli.ExitUsage},
-		{"get dotdot", srv, []string{"get", "sites/../x"}, cli.ExitUsage},
+		{"get absolute url", srv, []string{"api", "https://example.com/x"}, cli.ExitUsage},
+		{"get dotdot", srv, []string{"api", "sites/../x"}, cli.ExitUsage},
 		{"api 401", srv, []string{"list", "wans"}, cli.ExitAPI},
 		{"api 404", srv, []string{"show", "devices", "no-such-device"}, cli.ExitAPI},
-		{"get 404", srv, []string{"get", "nothing/here"}, cli.ExitAPI},
+		{"get 404", srv, []string{"api", "nothing/here"}, cli.ExitAPI},
 		{"config error", nil, []string{"sites"}, cli.ExitAPI},
 	}
 	for _, tt := range tests {
@@ -311,7 +311,7 @@ func TestGetAndShowPaths(t *testing.T) {
 	srv := unifitest.New(t)
 	addSynthetic(srv)
 
-	r := run(t, srv, "get", "/v1/sites/{siteId}/devices?limit=2")
+	r := run(t, srv, "api", "/v1/sites/{siteId}/devices?limit=2")
 	if r.code != 0 {
 		t.Fatalf("exit %d %s", r.code, r.err)
 	}

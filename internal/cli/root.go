@@ -196,7 +196,7 @@ Get the fingerprint of a self-signed console with:
 Output is a table by default. --json prints JSON instead: the API's objects
 unchanged and in the API's order for data commands, and a shape of ufi's
 own, described in their help, for network-usage, ports, config and version.
-show, get and internal-get always print JSON.
+show, api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
@@ -217,7 +217,7 @@ const rootExample = `  # Once: the gateway, its certificate, and where the key c
   ufi resources                     # everything ufi can read
   ufi list firewall-policies
   ufi show devices <device-id>
-  ufi get sites/{siteId}/wans`
+  ufi api sites/{siteId}/wans`
 
 // NewRootCmd builds the command tree.
 func NewRootCmd(app *App) *cobra.Command {
@@ -282,7 +282,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		resourcesCmd(g),
 		listCmd(g),
 		showCmd(g),
-		getCmd(g),
+		apiCmd(g),
 	)
 	for _, c := range root.Commands() {
 		c.GroupID = integrationGroup
@@ -303,7 +303,7 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		trafficCmd(g),
 		portsCmd(g),
 		healthCmd(g),
-		internalGetCmd(g),
+		internalAPICmd(g),
 	)
 	return root, g
 }

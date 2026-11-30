@@ -1,6 +1,6 @@
-## ufi get
+## ufi api
 
-GET any Integration API path and print the JSON
+GET any Integration API path (raw) and print the JSON
 
 ### Synopsis
 
@@ -12,22 +12,22 @@ in the path is replaced with the selected site's id (see --site).
 Only GET is possible; the client refuses every other method.
 
 ```
-ufi get <path> [flags]
+ufi api <path> [flags]
 ```
 
 ### Examples
 
 ```
-  ufi get info
-  ufi get sites
-  ufi get 'sites/{siteId}/devices?limit=5'
-  ufi get sites/{siteId}/wans
+  ufi api info
+  ufi api sites
+  ufi api 'sites/{siteId}/devices?limit=5'
+  ufi api sites/{siteId}/wans
 ```
 
 ### Options
 
 ```
-  -h, --help   help for get
+  -h, --help   help for api
 ```
 
 ### Options inherited from parent commands

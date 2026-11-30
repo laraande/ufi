@@ -141,7 +141,7 @@ func TestKeyFetchedOnlyWhenNeeded(t *testing.T) {
 	e := serverEnv(srv)
 	e[unifi.EnvAPIKeyCommand] = `/bin/sh -c 'echo run >> "$1"; echo ` + unifitest.APIKey + `' sh ` + runs
 
-	for _, args := range [][]string{{"--help"}, {"resources"}, {"list"}, {"devices", "--help"}, {"show", "nope", "x"}, {"get", "../x"}} {
+	for _, args := range [][]string{{"--help"}, {"resources"}, {"list"}, {"devices", "--help"}, {"show", "nope", "x"}, {"api", "../x"}} {
 		r := runEnv(t, e, args...)
 		if r.code == cli.ExitAPI {
 			t.Errorf("%v: code %d: %s", args, r.code, r.err)

@@ -50,7 +50,7 @@ understand how the network is set up.
 
 ## Internal API (undocumented)
 - ufi is an Integration API tool. The only exception: `traffic`, `ports`,
-  `health` and `internal-get` read the network app's classic API at
+  `health` and `internal-api` read the network app's classic API at
   `$UFI_HOST/proxy/network/api/s/<siteRef>/...` (`unifi.InternalBasePath`),
   because the Integration API has no traffic or port counters.
 - It is undocumented and version-dependent (verified on Network 11.0.104).
@@ -101,8 +101,8 @@ understand how the network is set up.
   GET endpoint. Add new endpoints to the registry, not as ad-hoc calls.
   `TestRegistryCoversSpec` must list every spec GET.
 - `internal/cli`: cobra commands (`sites`, `devices`, `clients`, `networks`,
-  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`, `config`; internal API:
-  `traffic`, `ports`, `health`, `internal-get` in `internal.go`)
+  `wifi`, `network-usage`, `resources`, `list`, `show`, `api`, `config`, `version`; internal API:
+  `traffic`, `ports`, `health`, `internal-api` in `internal.go`)
 - `cmd/ufi`: thin `main`
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
   paging, plus synthetic data and error injection
