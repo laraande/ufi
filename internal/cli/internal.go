@@ -368,9 +368,10 @@ func healthDetail(h unifi.Health) string {
 	return ""
 }
 
-func internalGetCmd(g *globals) *cobra.Command {
+func internalAPICmd(g *globals) *cobra.Command {
 	return alwaysJSON(&cobra.Command{
-		Use:     "internal-get <path>",
+		Use:     "internal-api <path>",
+		Aliases: []string{"internal-get"},
 		GroupID: internalGroup,
 		Short:   "GET a statistics path (s/{site}/stat/...) of the internal API",
 		Long: `Raw escape hatch for the internal API: GET a path relative to
@@ -388,9 +389,9 @@ Only GET is possible, and ufi never logs in with a password, so endpoints
 that need POST (such as stat/report) are not available.
 
 ` + internalNote,
-		Example: `  ufi internal-get 's/{site}/stat/health'
-  ufi internal-get 's/{site}/stat/sta'
-  ufi internal-get 's/{site}/stat/device'`,
+		Example: `  ufi internal-api 's/{site}/stat/health'
+  ufi internal-api 's/{site}/stat/sta'
+  ufi internal-api 's/{site}/stat/device'`,
 		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path := args[0]

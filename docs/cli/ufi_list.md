@@ -4,8 +4,9 @@ List any resource (networks, firewall policies, WANs, ...)
 
 ### Synopsis
 
-List all items of a resource, following pagination. Run without an
-argument (or 'ufi resources') to see every resource.
+List all items of a resource, following pagination. Without a resource,
+'ufi list' shows the same catalog as 'ufi resources': every resource ufi can
+list or show.
 
 Tables show a few useful columns; --json prints the API objects unchanged.
 Resources that are a single object rather than a list (info, *-ordering)

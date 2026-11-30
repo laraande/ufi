@@ -297,7 +297,7 @@ nobody approves, the key command times out after 60 seconds and ufi exits
 | `ufi resources` | Everything ufi can read (all 41 GET endpoints of API 11.0.97) |
 | `ufi list <resource>` | Any list: `firewall-zones`, `firewall-policies`, `wans`, `dns-policies`, `vpn-servers`, `lags`, ... |
 | `ufi show <resource> <id> [sub]` | One item as JSON, e.g. device ports and radios, `stats`, network `references` |
-| `ufi get <path>` | Raw GET of any Integration API path; `{siteId}` is filled in |
+| `ufi api <path>` | Raw GET of any Integration API path; `{siteId}` is filled in |
 
 ### Internal API commands
 
@@ -313,7 +313,7 @@ any UniFi Network release. Verified on Network 11.0.104.
 | `ufi traffic [client]` | Clients, busiest first: bytes and current rate, and the switch port or AP/SSID each is on. `ufi traffic <name or IP>` shows which port a host is on |
 | `ufi ports [device]` | Every switch and gateway port: link speed, wired clients on it, bytes, errors, drops, PoE |
 | `ufi health` | Status and throughput of WAN, internet (latency, speed test), LAN, WiFi and VPN |
-| `ufi internal-get <path>` | Raw GET of an internal statistics path (`s/{site}/stat/...`); `{site}` becomes the site's internal reference |
+| `ufi internal-api <path>` | Raw GET of an internal statistics path (`s/{site}/stat/...`); `{site}` becomes the site's internal reference |
 
 They use the same API key, the same GET-only transport and the same pinned
 TLS. Only statistics paths (`s/<site>/stat/...`) are allowed: configuration
@@ -373,7 +373,7 @@ checked live against consoles before a version is listed here:
 | Built for (API spec) | 11.0.97 |
 | Tested with | 11.0.104 |
 
-The internal API commands (`traffic`, `ports`, `health`, `internal-get`)
+The internal API commands (`traffic`, `ports`, `health`, `internal-api`)
 are verified on 11.0.104 only. `ufi --version` shows the same information,
 and `ufi config --check` warns if your console is older than 11.0.97 or
 runs a different major version. When something misbehaves, run the command

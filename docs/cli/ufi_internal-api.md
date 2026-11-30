@@ -1,4 +1,4 @@
-## ufi internal-get
+## ufi internal-api
 
 GET a statistics path (s/{site}/stat/...) of the internal API
 
@@ -24,21 +24,21 @@ published and can change with any UniFi Network release. Secret fields in
 its responses are replaced with "REDACTED".
 
 ```
-ufi internal-get <path> [flags]
+ufi internal-api <path> [flags]
 ```
 
 ### Examples
 
 ```
-  ufi internal-get 's/{site}/stat/health'
-  ufi internal-get 's/{site}/stat/sta'
-  ufi internal-get 's/{site}/stat/device'
+  ufi internal-api 's/{site}/stat/health'
+  ufi internal-api 's/{site}/stat/sta'
+  ufi internal-api 's/{site}/stat/device'
 ```
 
 ### Options
 
 ```
-  -h, --help   help for internal-get
+  -h, --help   help for internal-api
 ```
 
 ### Options inherited from parent commands

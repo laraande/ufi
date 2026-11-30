@@ -19,7 +19,7 @@ func TestUsageMessages(t *testing.T) {
 	}{
 		{[]string{"sites", "extra"}, []string{`ufi: sites takes no arguments; got "extra"`, "Run 'ufi sites --help' for usage."}},
 		{[]string{"show", "devices"}, []string{`ufi: show takes <resource> <id> [sub]; got "devices"`, "Run 'ufi show --help'"}},
-		{[]string{"get"}, []string{"ufi: get takes <path>; got none"}},
+		{[]string{"api"}, []string{"ufi: api takes <path>; got none"}},
 		{[]string{"devics"}, []string{"Did you mean this?", "devices", "Run 'ufi --help' for usage."}},
 		{[]string{"devices", "--nope"}, []string{"unknown flag: --nope", "Run 'ufi devices --help'"}},
 		{[]string{"help", "nope"}, []string{`unknown help topic "nope"`}},
@@ -127,5 +127,23 @@ func TestConfigSummaryNamesFailures(t *testing.T) {
 	r = runEnv(t, map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: "abcd"}, "config")
 	if !strings.Contains(r.err, "CERTIFICATE and API KEY need attention") {
 		t.Errorf("two failures: %s", r.err)
+	}
+}
+
+// The raw commands are api and internal-api; the old names still work.
+func TestAPICommandNames(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	addSynthetic(srv)
+	a, b := run(t, srv, "api", "info"), run(t, srv, "get", "info")
+	if a.code != 0 || a.out != b.out || b.code != 0 {
+		t.Errorf("api vs get: %d/%d\n%s\n%s", a.code, b.code, a.out, b.out)
+	}
+	help := runEnv(t, nil, "--help").out
+	if !strings.Contains(help, "\n  api ") || !strings.Contains(help, "\n  internal-api ") || strings.Contains(help, "\n  get ") {
+		t.Errorf("root help should list api and internal-api, not get:\n%s", help)
+	}
+	if r := runEnv(t, nil, "internal-get", "--help"); r.code != 0 || !strings.Contains(r.out, "ufi internal-api <path>") {
+		t.Errorf("internal-get alias: code %d\n%s%s", r.code, r.out, r.err)
 	}
 }
