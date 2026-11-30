@@ -41,6 +41,8 @@ ufi config reads key files to check them but never runs the key command.
 gateway once (GET info) to prove the whole setup works.`,
 		Example: `  ufi config
   ufi config --check
+
+  # Try a key source, with UNIFI_HOST and UNIFI_CERT_SHA256 already set:
   UNIFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
   UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key ufi config --json`,
 		Args: cobra.NoArgs,

@@ -42,7 +42,10 @@ ufi [flags]
 ### Examples
 
 ```
-  # Once: where the key comes from (any password manager or secrets agent)
+  # Once: the gateway, its certificate, and where the key comes from
+  # (any password manager or secrets agent)
+  export UNIFI_HOST=https://192.168.1.1
+  export UNIFI_CERT_SHA256=<fingerprint>
   export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
   ufi config --check
 

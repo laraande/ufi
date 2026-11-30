@@ -127,7 +127,10 @@ site when there is exactly one.
 
 Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS or configuration error.`
 
-const rootExample = `  # Once: where the key comes from (any password manager or secrets agent)
+const rootExample = `  # Once: the gateway, its certificate, and where the key comes from
+  # (any password manager or secrets agent)
+  export UNIFI_HOST=https://192.168.1.1
+  export UNIFI_CERT_SHA256=<fingerprint>
   export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
   ufi config --check
 

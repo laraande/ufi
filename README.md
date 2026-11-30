@@ -44,6 +44,10 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
 
 ## Supplying the API key
 
+Every setup needs three settings: `UNIFI_HOST`, `UNIFI_CERT_SHA256`, and
+one source for the API key. Each example below shows all three.
+`ufi config` shows which are set and where the key comes from.
+
 ufi reads the key from exactly one of these. Setting more than one is an
 error, so a forgotten variable can't silently win. ufi never stores, caches
 or prints the key, and `ufi config` shows which source is in use.
@@ -80,7 +84,8 @@ security add-generic-password -a "$USER" -s ufi-api-key -w       # macOS
 secret-tool store --label='UniFi API key' service ufi-api-key    # Linux desktop
 ```
 
-Put the three variables in your shell profile (`~/.zshrc` or `~/.bashrc`):
+**Your shell** (also what Claude Code uses): put all three in your shell
+profile (`~/.zshrc` or `~/.bashrc`):
 
 ```sh
 export UNIFI_HOST=https://192.168.1.1
@@ -89,8 +94,27 @@ export UNIFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
 ```
 
 **1Password with `op run`** also works: copy `.env.example.tpl` to
-`.env.tpl` (gitignored), put `UNIFI_API_KEY=op://<vault>/<item>/credential`
-in it, and run `op run --env-file=.env.tpl -- ufi devices`.
+`.env.tpl` (gitignored) and fill it in:
+
+```sh
+UNIFI_HOST=https://192.168.1.1
+UNIFI_CERT_SHA256=<fingerprint>
+UNIFI_API_KEY=op://<vault>/<item>/credential
+```
+
+then run `op run --env-file=.env.tpl -- ufi devices`.
+
+**A container, CI job or script** that already has the key in a file or a
+variable:
+
+```sh
+UNIFI_HOST=https://192.168.1.1 \
+UNIFI_CERT_SHA256=<fingerprint> \
+UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key \
+  ufi health --json
+```
+
+(or `UNIFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
 
 **A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
 load it as a credential. systemd decrypts it into a private file only that
