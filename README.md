@@ -8,6 +8,30 @@ network is set up: devices, clients, VLANs, SSIDs, firewall zones and policies.
 A few commands also read traffic and port statistics from the network app's
 undocumented internal API (see [Internal API commands](#internal-api-commands)).
 
+## Quickstart
+
+You need Go 1.27 or later, macOS or Linux, your console's IP address, and an
+API key (UniFi Network → Settings → Control Plane → Integrations → create
+key), stored in a password manager.
+
+```sh
+git clone https://github.com/laraande/ufi.git && cd ufi
+make install                 # builds ufi into ~/go/bin; make sure that's on your PATH
+
+# The three settings ufi needs (add them to ~/.zshrc or ~/.bashrc to keep them):
+export UFI_HOST=https://192.168.1.1
+export UFI_CERT_SHA256="$(openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null \
+  | openssl x509 -noout -fingerprint -sha256)"     # run this on your own network
+export UFI_API_KEY_COMMAND='pass show unifi/api-key'   # any command that prints the key
+
+ufi config --check           # every row should say ok
+ufi devices
+ufi --help
+```
+
+[Setup](#setup) explains each step and the alternatives: other password
+managers, no password manager, systemd and CI, and CA-signed certificates.
+
 ## Read-only by construction
 
 Every request goes through an `http.RoundTripper` that refuses any method
@@ -16,14 +40,14 @@ writes, and tests prove that POST, PUT, PATCH and DELETE are refused.
 
 ## Setup
 
-ufi runs on macOS and Linux (Windows may work but is not tested). It needs
-three environment variables:
+The [Quickstart](#quickstart) in detail. ufi runs on macOS and Linux
+(Windows may work but is not tested). It needs three environment variables:
 
 | Variable | What it is | Example |
 |---|---|---|
 | `UFI_HOST` | Your console's address | `https://192.168.1.1` |
 | `UFI_CERT_SHA256` | The fingerprint of the console's certificate, so ufi can trust it | `c3:1f:f0:…:7b:5d` |
-| `UFI_API_KEY_COMMAND` | A command that prints your API key | `op read op://Private/UniFi/credential` |
+| `UFI_API_KEY_COMMAND` | A command that prints your API key | `pass show unifi/api-key` |
 
 The steps below get each value, put them in your shell profile, and check
 the result.
@@ -78,7 +102,6 @@ or private CA, see [Certificates](#certificates) instead.
 
    | Where the key is | `UFI_API_KEY_COMMAND` |
    |---|---|
-   | 1Password | `op read op://<vault>/<item>/credential` |
    | Bitwarden | `bw get password ufi-api-key` |
    | pass | `pass show unifi/api-key` |
    | macOS Keychain | `security find-generic-password -s ufi-api-key -w` |
@@ -98,7 +121,7 @@ In `~/.zshrc` or `~/.bashrc`:
 ```sh
 export UFI_HOST=https://192.168.1.1
 export UFI_CERT_SHA256=c3:1f:f0:…:7b:5d
-export UFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'
+export UFI_API_KEY_COMMAND='pass show unifi/api-key'
 ```
 
 Open a new terminal (and restart Claude Code, if you use it).
@@ -110,11 +133,11 @@ ufi config --check
 ```
 
 ```
-SETTING      VALUE                                         STATUS
-HOST         https://192.168.1.1                           ok
-CERTIFICATE  pinned c3:1f:f0:…:7b:5d                       ok
-API KEY      UFI_API_KEY_COMMAND: op + 2 arguments (...)   ok
-GATEWAY      GET info (UniFi Network 11.0.104)             ok
+SETTING      VALUE                                          STATUS
+HOST         https://192.168.1.1                            ok
+CERTIFICATE  pinned c3:1f:f0:…:7b:5d                        ok
+API KEY      UFI_API_KEY_COMMAND: pass + 2 arguments (...)  ok
+GATEWAY      GET info (UniFi Network 11.0.104)              ok
 ```
 
 If a row isn't `ok`, the output says what to fix. Then try `ufi devices`.
@@ -128,7 +151,7 @@ so a forgotten variable can't silently win.
 | Variable | Use it for |
 |---|---|
 | `UFI_API_KEY_FILE` | A file that holds the key: Docker or Kubernetes secrets, files from a secrets tool |
-| `UFI_API_KEY` | The key itself, set by a wrapper such as `op run` or by CI |
+| `UFI_API_KEY` | The key itself, set by a wrapper or by CI |
 | systemd credential `ufi-api-key` | A systemd service; used when none of the variables is set |
 
 **A container, CI job or script:**
@@ -142,7 +165,8 @@ UFI_API_KEY_FILE=/run/secrets/ufi-api-key \
 
 (or `UFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
 
-**1Password's `op run`:** copy `.env.example.tpl` to `.env.tpl` (gitignored),
+**A wrapper that injects secrets**, e.g. 1Password's `op run`: copy
+`.env.example.tpl` to `.env.tpl` (gitignored),
 fill in `UFI_HOST`, `UFI_CERT_SHA256` and `UFI_API_KEY=op://<vault>/<item>/credential`,
 and run `op run --env-file=.env.tpl -- ufi devices`.
 
@@ -202,7 +226,7 @@ while you're on your own network.
 `skills/ufi/SKILL.md` is a Claude Code skill. It tells Claude when to use
 ufi and how, and it allows `ufi` commands without a permission prompt while
 the skill is loaded. Because ufi is read-only, this is safe. Never allow
-your secrets tool itself (`op run`, `pass`, ...): that would let any command
+your secrets tool itself (`pass`, `bw`, ...): that would let any command
 get your secrets.
 
 ```sh
@@ -211,7 +235,7 @@ make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it cur
 
 If you followed [Setup](#setup), Claude Code can use ufi after a restart:
 it reads your shell profile when a session starts. Use the exports, not an
-alias that wraps ufi in `op run`. Such an alias asks your password manager
+alias that wraps ufi in a secrets tool. Such an alias asks your password manager
 on every call (even `ufi --help`), only exists in interactive shells, and
 puts the key into the environment of the whole process.
 
@@ -300,7 +324,7 @@ them directly too:
 | `make docs` | `go run ./internal/tools/gendocs` | Regenerate `docs/cli` after changing commands |
 | `make golden` | `go test ./internal/cli -update` | Accept changed table output (golden files) |
 | `make build` | `go build -o ufi ./cmd/ufi` | Build `./ufi` (gitignored) |
-| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway; wrapped in `op run --env-file=.env.tpl` when that file exists and `op` is installed |
+| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway with your exported settings |
 
 - `testdata/*.json` are scrubbed real responses. To refresh them, save real
   responses to `testdata/raw/` (gitignored) and run
