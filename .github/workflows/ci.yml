@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # run on demand, including the macOS test
 
 permissions:
   contents: read
@@ -14,8 +15,15 @@ concurrency:
 
 jobs:
   test:
-    name: test
-    runs-on: ubuntu-latest
+    # Linux on every run. macOS only on pushes to main and manual runs: its
+    # minutes count about 10x against the private-repo allowance. The Linux
+    # job keeps the plain name "test" for branch rules.
+    name: test${{ matrix.os != 'ubuntu-latest' && format(' ({0})', matrix.os) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

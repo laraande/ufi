@@ -16,7 +16,7 @@ writes, and tests prove that POST, PUT, PATCH and DELETE are refused.
 
 ## Setup
 
-Requires Go 1.27+.
+Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
 
 1. **API key:** in UniFi Network, go to Settings → Control Plane → Integrations
    and create a key.
