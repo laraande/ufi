@@ -20,12 +20,12 @@ import (
 
 // Environment variable names read by ConfigFromEnv (see also keysource.go).
 const (
-	EnvHost       = "UNIFI_HOST"
-	EnvAPIKey     = "UNIFI_API_KEY" //nolint:gosec // variable name, not a credential
-	EnvCertSHA256 = "UNIFI_CERT_SHA256"
+	EnvHost       = "UFI_HOST"
+	EnvAPIKey     = "UFI_API_KEY" //nolint:gosec // variable name, not a credential
+	EnvCertSHA256 = "UFI_CERT_SHA256"
 	// EnvCAFile names a PEM file of CA certificates to trust instead of the
 	// system's, for a console with a certificate from a private CA.
-	EnvCAFile = "UNIFI_CA_FILE"
+	EnvCAFile = "UFI_CA_FILE"
 )
 
 // Configuration errors. They are wrapped with more detail, so compare with
@@ -114,7 +114,7 @@ func Settings(getenv func(string) string) (Config, KeySource, error) {
 }
 
 // TLSFrom reads how to check the console's certificate into cfg: a pin
-// (UNIFI_CERT_SHA256), a CA file (UNIFI_CA_FILE), or neither, which means
+// (UFI_CERT_SHA256), a CA file (UFI_CA_FILE), or neither, which means
 // the system's CAs. Setting both is an error.
 func TLSFrom(getenv func(string) string, cfg *Config) error {
 	rawFP := strings.TrimSpace(getenv(EnvCertSHA256))
@@ -144,7 +144,8 @@ func TLSFrom(getenv func(string) string, cfg *Config) error {
 
 and set %s to the hex value (colons are fine). For a CA-signed
 certificate, set %s to the name on the certificate instead, or %s for
-a private CA`, ErrMissingFingerprint, FingerprintCommand(cfg.Host), EnvCertSHA256, EnvHost, EnvCAFile)
+a private CA%s`, ErrMissingFingerprint, FingerprintCommand(cfg.Host), EnvCertSHA256, EnvHost, EnvCAFile,
+			legacyHint(getenv, EnvCertSHA256, EnvCAFile))
 	}
 	return nil
 }
@@ -162,11 +163,40 @@ func LoadCAFile(path string) (*x509.CertPool, error) {
 	return pool, nil
 }
 
-// HostFrom reads and validates UNIFI_HOST.
+// legacyNames maps the names ufi read before it used the UFI_ prefix to
+// the current ones. They are never read; they only explain a missing
+// setting. (UNIFI_* is also used by other UniFi tools, so a set old name
+// alone is not an error.)
+var legacyNames = map[string]string{ //nolint:gosec // variable names, not credentials
+	EnvHost:                 "UNIFI_HOST",
+	EnvCertSHA256:           "UNIFI_CERT_SHA256",
+	EnvCAFile:               "UNIFI_CA_FILE",
+	EnvAPIKey:               "UNIFI_API_KEY",
+	EnvAPIKeyFile:           "UNIFI_API_KEY_FILE",
+	EnvAPIKeyCommand:        "UNIFI_API_KEY_COMMAND",
+	EnvAPIKeyCommandTimeout: "UNIFI_API_KEY_COMMAND_TIMEOUT",
+}
+
+// legacyHint names old variables that are set for the missing settings
+// names, or returns "".
+func legacyHint(getenv func(string) string, names ...string) string {
+	var renames []string
+	for _, n := range names {
+		if old := legacyNames[n]; getenv(n) == "" && strings.TrimSpace(getenv(old)) != "" {
+			renames = append(renames, old+" to "+n)
+		}
+	}
+	if len(renames) == 0 {
+		return ""
+	}
+	return "\nufi now reads UFI_* variables; rename " + strings.Join(renames, ", ")
+}
+
+// HostFrom reads and validates UFI_HOST.
 func HostFrom(getenv func(string) string) (*url.URL, error) {
 	rawHost := strings.TrimSpace(getenv(EnvHost))
 	if rawHost == "" {
-		return nil, fmt.Errorf("%w (example: https://192.168.1.1)", ErrMissingHost)
+		return nil, fmt.Errorf("%w (example: https://192.168.1.1)%s", ErrMissingHost, legacyHint(getenv, EnvHost))
 	}
 	return ParseHost(rawHost)
 }

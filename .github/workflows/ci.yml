@@ -50,11 +50,11 @@ jobs:
           go build -o "$RUNNER_TEMP/ufi" ./cmd/ufi
           printf 'ci-test-key\n' > "$RUNNER_TEMP/key"
           sudo systemd-run --quiet --wait --pipe --collect \
-            -p LoadCredential=unifi-api-key:"$RUNNER_TEMP/key" \
-            -E UNIFI_HOST=https://192.0.2.1 \
-            -E UNIFI_CERT_SHA256="$(printf 'ab%.0s' $(seq 32))" \
+            -p LoadCredential=ufi-api-key:"$RUNNER_TEMP/key" \
+            -E UFI_HOST=https://192.0.2.1 \
+            -E UFI_CERT_SHA256="$(printf 'ab%.0s' $(seq 32))" \
             "$RUNNER_TEMP/ufi" config | tee "$RUNNER_TEMP/config.txt"
-          grep -E 'API KEY +systemd credential unifi-api-key: .* +ok$' "$RUNNER_TEMP/config.txt"
+          grep -E 'API KEY +systemd credential ufi-api-key: .* +ok$' "$RUNNER_TEMP/config.txt"
           ! grep -q ci-test-key "$RUNNER_TEMP/config.txt"
 
   lint:

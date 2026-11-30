@@ -19,17 +19,17 @@ import (
 // Where the API key can come from. ufi never stores, caches or prints it.
 const (
 	// EnvAPIKeyFile names a file that holds the key.
-	EnvAPIKeyFile = "UNIFI_API_KEY_FILE" //nolint:gosec // variable name, not a credential
+	EnvAPIKeyFile = "UFI_API_KEY_FILE" //nolint:gosec // variable name, not a credential
 	// EnvAPIKeyCommand is a command that prints the key on stdout.
-	EnvAPIKeyCommand = "UNIFI_API_KEY_COMMAND" //nolint:gosec // variable name, not a credential
+	EnvAPIKeyCommand = "UFI_API_KEY_COMMAND" //nolint:gosec // variable name, not a credential
 	// EnvAPIKeyCommandTimeout overrides DefaultKeyCommandTimeout, e.g. "90s".
-	EnvAPIKeyCommandTimeout = "UNIFI_API_KEY_COMMAND_TIMEOUT" //nolint:gosec // variable name, not a credential
+	EnvAPIKeyCommandTimeout = "UFI_API_KEY_COMMAND_TIMEOUT" //nolint:gosec // variable name, not a credential
 	// EnvCredentialsDirectory is set by systemd for units with
 	// LoadCredential= or LoadCredentialEncrypted=.
 	EnvCredentialsDirectory = "CREDENTIALS_DIRECTORY"
 	// CredentialName is the systemd credential ufi reads from
 	// $CREDENTIALS_DIRECTORY.
-	CredentialName = "unifi-api-key" //nolint:gosec // the credential's name, not a credential
+	CredentialName = "ufi-api-key" //nolint:gosec // the credential's name, not a credential
 	// DefaultKeyCommandTimeout leaves time to approve a prompt from a
 	// secrets agent, without hanging an unattended run.
 	DefaultKeyCommandTimeout = 60 * time.Second
@@ -104,9 +104,9 @@ func commandName(argv []string) string {
 }
 
 // ResolveKeySource decides where the key comes from, without reading a
-// file or running a command. UNIFI_API_KEY, UNIFI_API_KEY_FILE and
-// UNIFI_API_KEY_COMMAND are explicit, and setting more than one is an error.
-// With none set, a systemd credential named unifi-api-key is used if
+// file or running a command. UFI_API_KEY, UFI_API_KEY_FILE and
+// UFI_API_KEY_COMMAND are explicit, and setting more than one is an error.
+// With none set, a systemd credential named ufi-api-key is used if
 // present.
 func ResolveKeySource(getenv func(string) string) (KeySource, error) {
 	var set []string
@@ -123,11 +123,11 @@ func ResolveKeySource(getenv func(string) string) (KeySource, error) {
 	case len(set) == 0:
 		dir := strings.TrimSpace(getenv(EnvCredentialsDirectory))
 		if dir == "" {
-			return KeySource{}, missingKey()
+			return KeySource{}, missingKey(getenv)
 		}
 		path := filepath.Join(dir, CredentialName)
 		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
-			return KeySource{}, missingKey()
+			return KeySource{}, missingKey(getenv)
 		} else if err != nil {
 			return KeySource{}, fmt.Errorf("%w: systemd credential %s: %w", ErrKeySource, path, err)
 		}
@@ -154,14 +154,15 @@ func ResolveKeySource(getenv func(string) string) (KeySource, error) {
 	return src, nil
 }
 
-func missingKey() error {
+func missingKey(getenv func(string) string) error {
 	return fmt.Errorf(`%w. Set one of:
-  %s           the key itself
-  %s      a file that holds the key
-  %s   a command that prints the key, e.g. "pass show unifi/api-key"
+  %-19s  the key itself
+  %-19s  a file that holds the key
+  %-19s  a command that prints the key, e.g. "pass show unifi/api-key"
 or run ufi from a systemd unit with LoadCredentialEncrypted=%s.
-Create a key in UniFi Network: Settings > Control Plane > Integrations`,
-		ErrMissingKey, EnvAPIKey, EnvAPIKeyFile, EnvAPIKeyCommand, CredentialName)
+Create a key in UniFi Network: Settings > Control Plane > Integrations%s`,
+		ErrMissingKey, EnvAPIKey, EnvAPIKeyFile, EnvAPIKeyCommand, CredentialName,
+		legacyHint(getenv, EnvAPIKey, EnvAPIKeyFile, EnvAPIKeyCommand))
 }
 
 // Key reads the key. File sources are read; the command source runs the
@@ -185,7 +186,7 @@ func (s KeySource) Key(ctx context.Context) (string, error) {
 		}
 		raw = out
 	default:
-		return "", missingKey()
+		return "", missingKey(func(string) string { return "" })
 	}
 	key := strings.TrimSpace(raw)
 	if err := checkKey(key); err != nil {
@@ -229,7 +230,7 @@ func readKeyFile(path string) ([]byte, error) {
 func (s KeySource) runCommand(ctx context.Context) (string, error) {
 	tctx, cancel := context.WithTimeout(ctx, s.Timeout)
 	defer cancel()
-	cmd := exec.CommandContext(tctx, s.Argv[0], s.Argv[1:]...) //nolint:gosec // the user's own UNIFI_API_KEY_COMMAND, run without a shell
+	cmd := exec.CommandContext(tctx, s.Argv[0], s.Argv[1:]...) //nolint:gosec // the user's own UFI_API_KEY_COMMAND, run without a shell
 	var out limitedBuffer
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = s.Stdin, &out, s.Stderr
 	// Don't wait forever for a child that keeps stdout open after the
@@ -246,7 +247,7 @@ func (s KeySource) runCommand(ctx context.Context) (string, error) {
 		return out.String(), nil
 	case ctx.Err() != nil:
 		// Stopped by the caller (Ctrl-C or its own deadline), not by our
-		// timeout, so raising UNIFI_API_KEY_COMMAND_TIMEOUT would not help.
+		// timeout, so raising UFI_API_KEY_COMMAND_TIMEOUT would not help.
 		return "", fmt.Errorf("%w: %s stopped: %w", ErrKeySource, name, ctx.Err())
 	case errors.Is(tctx.Err(), context.DeadlineExceeded):
 		return "", fmt.Errorf("%w: %s timed out after %s (raise it with %s)", ErrKeySource, name, s.Timeout, EnvAPIKeyCommandTimeout)

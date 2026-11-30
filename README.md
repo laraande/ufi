@@ -32,9 +32,9 @@ Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
    Any format works: with or without colons, and with or without the
    `sha256 Fingerprint=` prefix. If your console has a certificate from a
    public or private CA instead, see [Certificates](#certificates).
-3. **Host and fingerprint:** set `UNIFI_HOST=https://<gateway-ip>` and
-   `UNIFI_CERT_SHA256=<fingerprint>`. They aren't secret. `--host` overrides
-   `UNIFI_HOST` for one command, e.g. to reach a second console.
+3. **Host and fingerprint:** set `UFI_HOST=https://<gateway-ip>` and
+   `UFI_CERT_SHA256=<fingerprint>`. They aren't secret. `--host` overrides
+   `UFI_HOST` for one command, e.g. to reach a second console.
 4. **API key:** give ufi the key one of the ways in
    [Supplying the API key](#supplying-the-api-key).
 5. **Check and run:**
@@ -52,12 +52,12 @@ your console:
 
 | Console certificate | Set | Notes |
 |---|---|---|
-| Self-signed (the UniFi default) | `UNIFI_CERT_SHA256=<fingerprint>` | Only that exact certificate is trusted. If the console gets a new certificate, update the fingerprint. |
-| From a public CA (e.g. Let's Encrypt on your own domain) | nothing | Verified against your system's CAs, and keeps working after renewals. `UNIFI_HOST` must use the name on the certificate (`https://unifi.example.com`), not the IP. |
-| From your own CA | `UNIFI_CA_FILE=/path/to/ca.pem` | Verified against the CAs in that file only. |
+| Self-signed (the UniFi default) | `UFI_CERT_SHA256=<fingerprint>` | Only that exact certificate is trusted. If the console gets a new certificate, update the fingerprint. |
+| From a public CA (e.g. Let's Encrypt on your own domain) | nothing | Verified against your system's CAs, and keeps working after renewals. `UFI_HOST` must use the name on the certificate (`https://unifi.example.com`), not the IP. |
+| From your own CA | `UFI_CA_FILE=/path/to/ca.pem` | Verified against the CAs in that file only. |
 
-Setting both `UNIFI_CERT_SHA256` and `UNIFI_CA_FILE` is an error, and so is
-an IP address in `UNIFI_HOST` with neither: public CAs don't issue
+Setting both `UFI_CERT_SHA256` and `UFI_CA_FILE` is an error, and so is
+an IP address in `UFI_HOST` with neither: public CAs don't issue
 certificates for private IPs, so that is almost always a forgotten pin, and
 ufi says so before running any key command. There is no option to skip
 verification: pinning covers self-signed consoles safely.
@@ -69,9 +69,12 @@ trust: someone intercepting the connection would show you theirs. Run the
 
 ## Supplying the API key
 
-Every setup needs three settings: `UNIFI_HOST`, `UNIFI_CERT_SHA256` (for
+Every setup needs three settings: `UFI_HOST`, `UFI_CERT_SHA256` (for
 the default self-signed certificate; see [Certificates](#certificates)),
 and one source for the API key. Each example below shows all three.
+(Earlier builds read `UNIFI_*` names. ufi now reads only `UFI_*`, and when
+a setting is missing but its old name is set, the error tells you which to
+rename.)
 `ufi config` shows which are set and where the key comes from.
 
 ufi reads the key from exactly one of these. Setting more than one is an
@@ -80,26 +83,26 @@ or prints the key, and `ufi config` shows which source is in use.
 
 | Source | Example |
 |---|---|
-| `UNIFI_API_KEY_COMMAND`: a command that prints the key | `UNIFI_API_KEY_COMMAND='pass show unifi/api-key'` |
-| `UNIFI_API_KEY_FILE`: a file holding the key | `UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key` |
-| `UNIFI_API_KEY`: the key itself, set by a wrapper or CI | `op run --env-file=.env.tpl -- ufi devices` |
-| systemd credential `unifi-api-key`, used when none of the above is set | `LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key` |
+| `UFI_API_KEY_COMMAND`: a command that prints the key | `UFI_API_KEY_COMMAND='pass show unifi/api-key'` |
+| `UFI_API_KEY_FILE`: a file holding the key | `UFI_API_KEY_FILE=/run/secrets/ufi-api-key` |
+| `UFI_API_KEY`: the key itself, set by a wrapper or CI | `op run --env-file=.env.tpl -- ufi devices` |
+| systemd credential `ufi-api-key`, used when none of the above is set | `LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key` |
 
 **A command** (password managers, secrets agents): ufi runs it only when
 it needs to talk to the gateway, without a shell. Quotes work; `$VARS`,
 pipes and globs don't, so write `sh -c '...'` if you need them. The
 command's stdin and stderr are passed through, so it can prompt ("approve
 on your Mac", Touch ID). It must print only the key on stdout. It has 60
-seconds, or `UNIFI_API_KEY_COMMAND_TIMEOUT` (e.g. `90s`). Errors show its
+seconds, or `UFI_API_KEY_COMMAND_TIMEOUT` (e.g. `90s`). Errors show its
 exit status, never its output. Examples:
 
 ```sh
-UNIFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'   # macOS Keychain
-UNIFI_API_KEY_COMMAND='secret-tool lookup service ufi-api-key'   # Linux desktop keyring
-UNIFI_API_KEY_COMMAND='pass show unifi/api-key'                  # pass
-UNIFI_API_KEY_COMMAND='bw get password ufi-api-key'              # Bitwarden
-UNIFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'    # 1Password
-UNIFI_API_KEY_COMMAND='secrets-agent get unifi-api-key'          # your own agent or gateway
+UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'   # macOS Keychain
+UFI_API_KEY_COMMAND='secret-tool lookup service ufi-api-key'   # Linux desktop keyring
+UFI_API_KEY_COMMAND='pass show unifi/api-key'                  # pass
+UFI_API_KEY_COMMAND='bw get password ufi-api-key'              # Bitwarden
+UFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'    # 1Password
+UFI_API_KEY_COMMAND='secrets-agent get ufi-api-key'          # your own agent or gateway
 ```
 
 **No password manager?** Your OS keyring works. Store the key once (the
@@ -114,18 +117,18 @@ secret-tool store --label='UniFi API key' service ufi-api-key    # Linux desktop
 profile (`~/.zshrc` or `~/.bashrc`):
 
 ```sh
-export UNIFI_HOST=https://192.168.1.1
-export UNIFI_CERT_SHA256=<fingerprint>
-export UNIFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
+export UFI_HOST=https://192.168.1.1
+export UFI_CERT_SHA256=<fingerprint>
+export UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
 ```
 
 **1Password with `op run`** also works: copy `.env.example.tpl` to
 `.env.tpl` (gitignored) and fill it in:
 
 ```sh
-UNIFI_HOST=https://192.168.1.1
-UNIFI_CERT_SHA256=<fingerprint>
-UNIFI_API_KEY=op://<vault>/<item>/credential
+UFI_HOST=https://192.168.1.1
+UFI_CERT_SHA256=<fingerprint>
+UFI_API_KEY=op://<vault>/<item>/credential
 ```
 
 then run `op run --env-file=.env.tpl -- ufi devices`.
@@ -134,13 +137,13 @@ then run `op run --env-file=.env.tpl -- ufi devices`.
 variable:
 
 ```sh
-UNIFI_HOST=https://192.168.1.1 \
-UNIFI_CERT_SHA256=<fingerprint> \
-UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key \
+UFI_HOST=https://192.168.1.1 \
+UFI_CERT_SHA256=<fingerprint> \
+UFI_API_KEY_FILE=/run/secrets/ufi-api-key \
   ufi health --json
 ```
 
-(or `UNIFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
+(or `UFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
 
 **A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
 load it as a credential. systemd decrypts it into a private file only that
@@ -149,19 +152,19 @@ service can read, and ufi finds it there:
 ```sh
 sudo mkdir -p /etc/credstore.encrypted
 systemd-ask-password -n "UniFi API key:" \
-  | sudo systemd-creds encrypt --name=unifi-api-key - /etc/credstore.encrypted/unifi-api-key
+  | sudo systemd-creds encrypt --name=ufi-api-key - /etc/credstore.encrypted/ufi-api-key
 ```
 
 ```ini
 [Service]
-LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key
-Environment=UNIFI_HOST=https://192.168.1.1
-Environment=UNIFI_CERT_SHA256=<fingerprint>
+LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key
+Environment=UFI_HOST=https://192.168.1.1
+Environment=UFI_CERT_SHA256=<fingerprint>
 ExecStart=/usr/local/bin/ufi health --json
 ```
 
 To try it without writing a unit:
-`sudo systemd-run --wait --pipe -p LoadCredentialEncrypted=unifi-api-key:/etc/credstore.encrypted/unifi-api-key -E UNIFI_HOST=... -E UNIFI_CERT_SHA256=... /usr/local/bin/ufi config --check`.
+`sudo systemd-run --wait --pipe -p LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key -E UFI_HOST=... -E UFI_CERT_SHA256=... /usr/local/bin/ufi config --check`.
 CI runs the same check with `LoadCredential=` on every PR.
 
 ## Using ufi from Claude Code

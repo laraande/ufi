@@ -30,7 +30,7 @@ ufi sites [flags]
 ### Options inherited from parent commands
 
 ```
-      --host string        console URL, e.g. https://192.168.1.1 (overrides UNIFI_HOST)
+      --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
