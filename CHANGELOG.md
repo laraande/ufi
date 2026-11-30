@@ -30,12 +30,32 @@ The first release. It will become v0.1.0.
   override `UFI_HOST`, and `ufi version` / `--version` with the UniFi
   Network versions ufi is built for and tested with.
 - `--debug` / `UFI_DEBUG=1` to log requests and the console's version.
+- Shell completion (`ufi completion bash|zsh|fish|powershell`), listed under
+  "Setup commands".
 - A Claude Code skill (`make skill`), generated CLI docs in `docs/cli`, and
   CI on Linux and macOS.
 - MIT license, and a README note that ufi is not affiliated with Ubiquiti.
 
 ### Fixed
 
+- Network failures say what happened and what to check ("no response from
+  192.168.1.1 within 30s", "refused the connection", "cannot resolve",
+  "accepted the connection but did not complete the TLS handshake")
+  instead of raw Go errors.
+- Usage errors name what the command expects and point to its `--help`;
+  `ufi sites extra` no longer reports an "unknown command"; `ufi help nope`
+  exits 1. Settings errors from data commands point to `ufi config`.
+- `ufi config --check` names the settings that need attention, or says the
+  gateway check failed. `--json` gives `{ok, settings: [...]}` in check order, with `null`
+  for unset values.
+- Ctrl-C exits 130 with "ufi: interrupted".
+- A 401/403 hint no longer names `UFI_API_KEY` when the key came from
+  elsewhere; `--host` errors name `--host`; a host without `https://` gets a
+  suggestion.
+- Help for `networks` and `show` no longer recommends the `references`
+  sub-read, which returns 500 on 11.0.104.
+- Tables have no trailing spaces, zero rates show `0 b/s`, and rates use
+  `Mb/s` throughout. JSON no longer escapes `<`, `>` and `&`.
 - `--version` honors `--json`.
 - Help is accurate about `--json`: `show`, `get` and `internal-get` always
   print JSON and no longer list `--json` as a switch, and `network-usage`,

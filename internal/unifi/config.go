@@ -208,6 +208,9 @@ func ParseHost(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("%w: %w", ErrBadHost, err)
 	}
 	if u.Scheme != "https" || u.Host == "" {
+		if !strings.Contains(raw, "://") && raw != "" {
+			return nil, fmt.Errorf("%w: want https://<gateway>, got %q (did you mean https://%s?)", ErrBadHost, raw, strings.TrimRight(raw, "/"))
+		}
 		return nil, fmt.Errorf("%w: want https://<gateway>, got %q", ErrBadHost, raw)
 	}
 	if u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {

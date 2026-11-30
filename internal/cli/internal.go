@@ -98,7 +98,7 @@ API's client objects unchanged, in API order.
 		Example: `  ufi traffic
   ufi traffic chief                  # which switch port is "chief" on?
   ufi traffic 192.168.1.241 --json`,
-		Args: cobra.MaximumNArgs(1),
+		Args: argsBetween(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			c, err := g.client(cmd.Context())
@@ -192,7 +192,7 @@ the API's port object unchanged.
 		Example: `  ufi ports
   ufi ports "office switch"
   ufi ports --json | jq '.[] | select(.port.rx_errors > 0)'`,
-		Args: cobra.MaximumNArgs(1),
+		Args: argsBetween(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			c, err := g.client(cmd.Context())
@@ -316,7 +316,7 @@ last speed test (down/up); for wan, the WAN IP.
 ` + internalNote,
 		Example: `  ufi health
   ufi health --json | jq '.[] | select(.status != "ok")'`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			c, err := g.client(cmd.Context())
@@ -357,7 +357,7 @@ func healthDetail(h unifi.Health) string {
 			parts = append(parts, "latency "+num(h.Latency)+" ms")
 		}
 		if h.XputDown > 0 || h.XputUp > 0 {
-			parts = append(parts, fmt.Sprintf("speed test %s/%s Mbit/s", oneDecimal(float64(h.XputDown)), oneDecimal(float64(h.XputUp))))
+			parts = append(parts, fmt.Sprintf("speed test %s/%s Mb/s", oneDecimal(float64(h.XputDown)), oneDecimal(float64(h.XputUp))))
 		}
 		return strings.Join(parts, ", ")
 	case "wan":
@@ -391,7 +391,7 @@ that need POST (such as stat/report) are not available.
 		Example: `  ufi internal-get 's/{site}/stat/health'
   ufi internal-get 's/{site}/stat/sta'
   ufi internal-get 's/{site}/stat/device'`,
-		Args: cobra.ExactArgs(1),
+		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			path := args[0]
 			if _, _, err := unifi.CleanInternalPath(path); err != nil { // "{site}" is a valid segment
@@ -442,7 +442,7 @@ func bitRate(bytesPerSec float64) string {
 	bits := bytesPerSec * 8
 	switch {
 	case bits <= 0:
-		return "0"
+		return "0 b/s"
 	case math.Round(bits) < 1000:
 		return strconv.FormatFloat(bits, 'f', 0, 64) + " b/s"
 	}

@@ -66,10 +66,10 @@ func TestConsoleVersionInConfigCheck(t *testing.T) {
 		}
 		// JSON keeps notes apart from problems.
 		r = runEnv(t, e, "config", "--check", "--json")
-		var m map[string]struct{ Status, Detail, Note string }
-		if err := json.Unmarshal([]byte(r.out), &m); err != nil || m["gateway"].Status != tc.status || m["gateway"].Detail != "" ||
-			!strings.Contains(m["gateway"].Note, tc.note) {
-			t.Errorf("%s: json gateway = %+v, %v", tc.console, m["gateway"], err)
+		var c configJSON
+		if err := json.Unmarshal([]byte(r.out), &c); err != nil || !c.OK || c.setting("gateway").Status != tc.status ||
+			c.setting("gateway").Detail != "" || !strings.Contains(c.setting("gateway").Note, tc.note) {
+			t.Errorf("%s: json gateway = %+v, %v", tc.console, c.setting("gateway"), err)
 		}
 	}
 }

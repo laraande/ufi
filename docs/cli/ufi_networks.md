@@ -9,7 +9,9 @@ addressing, so ufi also reads each network's detail to show its gateway
 address and prefix (SUBNET) and its DHCP mode.
 
 --json prints the detail objects, which include IPv4/IPv6 and DHCP settings.
-'ufi show networks <id> references' lists what uses a network.
+To see what uses a network (firewall zone, SSIDs, policies), use
+'ufi network-usage'. ('ufi show networks <id> references' returns HTTP 500
+on UniFi Network 11.0.104.)
 
 ```
 ufi networks [flags]
@@ -20,7 +22,7 @@ ufi networks [flags]
 ```
   ufi networks
   ufi networks --json | jq '.[] | {name, vlanId, ipv4Configuration}'
-  ufi show networks <network-id> references
+  ufi network-usage
 ```
 
 ### Options

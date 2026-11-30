@@ -23,7 +23,7 @@ command with --debug.`,
 		Example: `  ufi version
   ufi --version
   ufi version --json`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(*cobra.Command, []string) error { return printVersion(g) },
 	}
 }

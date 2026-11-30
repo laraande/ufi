@@ -127,7 +127,7 @@ func (e *APIError) Error() string {
 		s += ": " + msg
 	}
 	if e.StatusCode == http.StatusUnauthorized || e.StatusCode == http.StatusForbidden {
-		s += " (check " + EnvAPIKey + ")"
+		s += " (check the API key; 'ufi config' shows where it comes from)"
 	}
 	if e.RequestID != "" {
 		// Ubiquiti uses this to find the failure in the console's logs.
@@ -225,12 +225,12 @@ func (c *Client) get(ctx context.Context, base *url.URL, path string, query url.
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, explainTLS(err, c.host)
+		return nil, explainNetwork(explainTLS(err, c.host), c.host, clean, c.http.Timeout)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
-		return nil, fmt.Errorf("GET %s: reading body: %w", clean, err)
+		return nil, explainNetwork(fmt.Errorf("GET %s: reading body: %w", clean, err), c.host, clean, c.http.Timeout)
 	}
 	if int64(len(body)) > maxBody {
 		hint := ""

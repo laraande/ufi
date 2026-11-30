@@ -34,9 +34,11 @@ Setting more than one of these is an error. With none set, ufi uses the
 systemd credential "ufi-api-key" ($CREDENTIALS_DIRECTORY/ufi-api-key)
 when it runs in a unit with LoadCredential= or LoadCredentialEncrypted=.
 
---json prints one object per setting (host, certificate, api_key and, with
---check, gateway): {value, status, detail, note}. detail says what to fix;
-note is information that needs no fix.
+--json prints {ok, settings: [{name, value, status, detail, note}]}, one
+setting each for host, certificate, api_key and, with --check, gateway, in
+that order. value is null when unset; detail says what to fix; note is
+information that needs no fix. Example: ufi config --json | jq
+'.settings[] | select(.name == "api_key") | .status'.
 
 ufi config reads key files to check them but never runs the key command.
 --check also runs the command if that is the source, then calls the

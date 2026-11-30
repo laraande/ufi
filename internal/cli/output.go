@@ -26,14 +26,13 @@ func alwaysJSON(cmd *cobra.Command, g *globals) *cobra.Command {
 	return cmd
 }
 
-// printJSON writes v as indented JSON.
+// printJSON writes v as indented JSON, without escaping <, > and & (this
+// is a terminal, not HTML).
 func printJSON(w io.Writer, v any) error {
-	b, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-	_, err = fmt.Fprintf(w, "%s\n", b)
-	return err
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	return enc.Encode(v)
 }
 
 // printRawJSON pretty-prints a JSON document, or writes it unchanged if it
@@ -51,7 +50,8 @@ func printRawJSON(w io.Writer, body []byte) error {
 
 // printTable writes an aligned table.
 func printTable(w io.Writer, headers []string, rows [][]string) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	var buf bytes.Buffer
+	tw := tabwriter.NewWriter(&buf, 0, 0, 2, ' ', 0)
 	_, _ = fmt.Fprintln(tw, strings.Join(headers, "\t"))
 	for _, r := range rows {
 		cells := make([]string, len(r))
@@ -60,7 +60,20 @@ func printTable(w io.Writer, headers []string, rows [][]string) error {
 		}
 		_, _ = fmt.Fprintln(tw, strings.Join(cells, "\t"))
 	}
-	return tw.Flush()
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	// tabwriter pads the last column; trim it so lines don't end in spaces.
+	for _, line := range strings.SplitAfter(buf.String(), "\n") {
+		trimmed := strings.TrimRight(line, " \n")
+		if line == "" {
+			continue
+		}
+		if _, err := io.WriteString(w, trimmed+"\n"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sanitize keeps a cell on one line and free of terminal control

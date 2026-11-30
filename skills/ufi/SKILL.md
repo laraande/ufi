@@ -110,6 +110,7 @@ e.g. `--filter "state.eq('OFFLINE')"` (strings in single quotes).
   chosen). Fix the command.
 - Exit 2: API, auth, TLS or config error. Report it to the user and stop;
   don't retry in a loop. A request id in the message helps Ubiquiti support.
+- Exit 130: interrupted (Ctrl-C). Nothing to report.
 - `UFI_HOST is not set`, `no API key source is set` or `cannot read API
   key`: run `ufi config` to see which setting is missing or which key source
   failed, and tell the user. Usually their shell profile or alias isn't

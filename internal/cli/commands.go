@@ -44,7 +44,7 @@ picks it automatically; otherwise pass --site with an id, name or internal
 reference shown here.`,
 		Example: `  ufi sites
   ufi sites --json`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			c, err := g.client(cmd.Context())
 			if err != nil {
@@ -80,7 +80,7 @@ live CPU, memory and uptime use 'ufi show devices <id> stats'.`,
   ufi devices --filter "state.eq('OFFLINE')"
   ufi devices --json | jq '.[] | {name, model, firmwareVersion}'
   ufi show devices <device-id>`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			devices, err := c.ListDevices(ctx, siteID, unifi.ListOptions{Filter: filter})
 			if err != nil {
@@ -114,7 +114,7 @@ name of the UniFi device the client is connected through.`,
   ufi clients --filter "type.eq('WIRED')"
   ufi clients --json | jq -r '.[] | select(.type=="WIRELESS") | .name'
   ufi show clients <client-id>`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			clients, err := c.ListClients(ctx, siteID, unifi.ListOptions{Filter: filter})
 			if err != nil {
@@ -160,11 +160,13 @@ addressing, so ufi also reads each network's detail to show its gateway
 address and prefix (SUBNET) and its DHCP mode.
 
 --json prints the detail objects, which include IPv4/IPv6 and DHCP settings.
-'ufi show networks <id> references' lists what uses a network.`,
+To see what uses a network (firewall zone, SSIDs, policies), use
+'ufi network-usage'. ('ufi show networks <id> references' returns HTTP 500
+on UniFi Network 11.0.104.)`,
 		Example: `  ufi networks
   ufi networks --json | jq '.[] | {name, vlanId, ipv4Configuration}'
-  ufi show networks <network-id> references`,
-		Args: cobra.NoArgs,
+  ufi network-usage`,
+		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			res, _ := unifi.LookupResource("networks")
 			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{})
@@ -228,7 +230,7 @@ func wifiCmd(g *globals) *cobra.Command {
 		Example: `  ufi wifi
   ufi wifi --json
   ufi show wifi <broadcast-id>`,
-		Args: cobra.NoArgs,
+		Args: noArgs,
 		RunE: siteRun(g, func(ctx context.Context, c *unifi.Client, siteID string) error {
 			res, _ := unifi.LookupResource("wifi")
 			list, err := unifi.ListAll[json.RawMessage](ctx, c, res.ListPath(siteID), unifi.ListOptions{})
