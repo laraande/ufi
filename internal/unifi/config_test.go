@@ -43,8 +43,8 @@ func TestConfigFrom(t *testing.T) {
 		{"http host", with(unifi.EnvHost, "http://10.0.0.1"), unifi.ErrBadHost, ""},
 		{"bare ip", with(unifi.EnvHost, "10.0.0.1"), unifi.ErrBadHost, ""},
 		{"host with path", with(unifi.EnvHost, "https://10.0.0.1/proxy"), unifi.ErrBadHost, ""},
-		{"missing key", with(unifi.EnvAPIKey, " "), unifi.ErrMissingKey, "UNIFI_API_KEY_COMMAND"},
-		{"two key sources", with(unifi.EnvAPIKeyFile, "/k"), unifi.ErrKeyConflict, "UNIFI_API_KEY and UNIFI_API_KEY_FILE"},
+		{"missing key", with(unifi.EnvAPIKey, " "), unifi.ErrMissingKey, "UFI_API_KEY_COMMAND"},
+		{"two key sources", with(unifi.EnvAPIKeyFile, "/k"), unifi.ErrKeyConflict, "UFI_API_KEY and UFI_API_KEY_FILE"},
 		{"IP host needs a pin or CA file", with(unifi.EnvCertSHA256, ""), unifi.ErrMissingFingerprint, "openssl s_client -connect 10.0.0.1:443"},
 		{"named host without pin: system CAs", map[string]string{unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKey: "k"}, nil, ""},
 		{"fingerprint and CA file", with(unifi.EnvCAFile, "/ca.pem"), unifi.ErrTLSConflict, "unset one"},
@@ -97,5 +97,50 @@ func TestParseFingerprint(t *testing.T) {
 		if _, err := unifi.ParseFingerprint(in); !errors.Is(err, unifi.ErrBadFingerprint) {
 			t.Errorf("ParseFingerprint(%q) err = %v, want ErrBadFingerprint", in, err)
 		}
+	}
+}
+
+// Old UNIFI_* names are never read. When a setting is missing and its old
+// name is set, the error says to rename it; an old name next to a working
+// UFI_* setting (another UniFi tool's variable) is ignored.
+func TestLegacyNames(t *testing.T) {
+	t.Parallel()
+	good := map[string]string{
+		unifi.EnvHost: "https://10.0.0.1", unifi.EnvCertSHA256: fpHex, unifi.EnvAPIKey: "k",
+	}
+	for _, tc := range []struct {
+		name     string
+		env      map[string]string
+		wantErr  error
+		wantHint string
+	}{
+		{"old host only", map[string]string{"UNIFI_HOST": "https://10.0.0.1", unifi.EnvCertSHA256: fpHex, unifi.EnvAPIKey: "k"},
+			unifi.ErrMissingHost, "rename UNIFI_HOST to UFI_HOST"},
+		{"old pin only", map[string]string{unifi.EnvHost: "https://10.0.0.1", "UNIFI_CERT_SHA256": fpHex, unifi.EnvAPIKey: "k"},
+			unifi.ErrMissingFingerprint, "rename UNIFI_CERT_SHA256 to UFI_CERT_SHA256"},
+		{"old key sources only", map[string]string{unifi.EnvHost: "https://10.0.0.1", unifi.EnvCertSHA256: fpHex,
+			"UNIFI_API_KEY": "k", "UNIFI_API_KEY_COMMAND": "x"},
+			unifi.ErrMissingKey, "rename UNIFI_API_KEY to UFI_API_KEY, UNIFI_API_KEY_COMMAND to UFI_API_KEY_COMMAND"},
+		{"other tool's variables are ignored", func() map[string]string {
+			m := map[string]string{"UNIFI_API_KEY": "terraform-key", "UNIFI_HOST": "https://other"}
+			for k, v := range good {
+				m[k] = v
+			}
+			return m
+		}(), nil, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg, err := unifi.ConfigFrom(t.Context(), env(tc.env))
+			if tc.wantErr == nil {
+				if err != nil || cfg.APIKey != "k" || cfg.Host.Host != "10.0.0.1" {
+					t.Fatalf("cfg = %+v, err = %v", cfg, err)
+				}
+				return
+			}
+			if !errors.Is(err, tc.wantErr) || !strings.Contains(err.Error(), tc.wantHint) {
+				t.Fatalf("err = %v, want %v with %q", err, tc.wantErr, tc.wantHint)
+			}
+		})
 	}
 }

@@ -9,8 +9,8 @@ understand how the network is set up.
   `http.RoundTripper` that rejects any method except GET and HEAD. A test must prove
   that POST, PUT, PATCH and DELETE are rejected. Never add write calls.
 - **No secrets in the repo.** The API key comes from exactly one of
-  `UNIFI_API_KEY`, `UNIFI_API_KEY_FILE`, `UNIFI_API_KEY_COMMAND`, or else the
-  systemd credential `unifi-api-key` (`internal/unifi/keysource.go`). More
+  `UFI_API_KEY`, `UFI_API_KEY_FILE`, `UFI_API_KEY_COMMAND`, or else the
+  systemd credential `ufi-api-key` (`internal/unifi/keysource.go`). More
   than one explicit source is an error. ufi never prompts, never stores or
   caches the key, and never prints or logs it, nor a key command's output.
   The key is fetched only by commands that call the gateway, after the host
@@ -19,23 +19,23 @@ understand how the network is set up.
   maintainer runs locally with
   `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
   `.env.tpl` holds secrets only as `op://` references; non-secret values
-  (`UNIFI_HOST`, `UNIFI_CERT_SHA256`) may be literals.
+  (`UFI_HOST`, `UFI_CERT_SHA256`) may be literals.
 - **TLS:** the certificate is always verified, one of two ways
   (`internal/unifi/tls.go`):
-  - **Pinned** (`UNIFI_CERT_SHA256`, for the console's self-signed default):
+  - **Pinned** (`UFI_CERT_SHA256`, for the console's self-signed default):
     only the leaf certificate with that SHA-256 is trusted.
     `InsecureSkipVerify` appears exactly once, in `unifi.PinnedTLSConfig`,
     always paired with the `VerifyConnection` pin check (Go cannot run
     custom verification otherwise). Never set it anywhere else and never
     without the pin.
   - **Standard** (no pin): `VerifiedTLSConfig`, chain and hostname checked
-    against the system's CAs or `UNIFI_CA_FILE`.
+    against the system's CAs or `UFI_CA_FILE`.
   A pin and a CA file together are an error. Never fall back from a failed
   verification to anything weaker, never add an "insecure" option, and
   never suggest copying a fingerprint from an error as a fix.
 
 ## API facts (verified against the real gateway)
-- Base URL: `$UNIFI_HOST/proxy/network/integration/v1`
+- Base URL: `$UFI_HOST/proxy/network/integration/v1`
 - Auth header: `X-API-Key`
 - List responses are paginated: `{offset, limit, count, totalCount, data[]}`,
   with a default limit of 25. Use one generic pager.
@@ -51,7 +51,7 @@ understand how the network is set up.
 ## Internal API (undocumented)
 - ufi is an Integration API tool. The only exception: `traffic`, `ports`,
   `health` and `internal-get` read the network app's classic API at
-  `$UNIFI_HOST/proxy/network/api/s/<siteRef>/...` (`unifi.InternalBasePath`),
+  `$UFI_HOST/proxy/network/api/s/<siteRef>/...` (`unifi.InternalBasePath`),
   because the Integration API has no traffic or port counters.
 - It is undocumented and version-dependent (verified on Network 11.0.104).
   Keep it out of the `Resources` registry, keep its commands in the

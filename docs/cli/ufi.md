@@ -10,19 +10,19 @@ every request goes through a transport that only allows GET and HEAD.
 
 Configuration comes from the environment:
 
-  UNIFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
-  UNIFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
-                     for its self-signed default
-  UNIFI_CA_FILE      or: PEM file of a private CA that signed it
-                     (with neither, the system's CAs must trust it)
+  UFI_HOST         console URL, e.g. https://192.168.1.1 (or --host)
+  UFI_CERT_SHA256  pin: SHA-256 fingerprint of the console's certificate,
+                   for its self-signed default
+  UFI_CA_FILE      or: PEM file of a private CA that signed it
+                   (with neither, the system's CAs must trust it)
 
 and the API key (UniFi Network > Settings > Control Plane > Integrations)
 from exactly one of:
 
-  UNIFI_API_KEY          the key itself
-  UNIFI_API_KEY_FILE     a file that holds the key
-  UNIFI_API_KEY_COMMAND  a command that prints the key
-  the systemd credential "unifi-api-key", when none of these is set
+  UFI_API_KEY          the key itself
+  UFI_API_KEY_FILE     a file that holds the key
+  UFI_API_KEY_COMMAND  a command that prints the key
+  the systemd credential "ufi-api-key", when none of these is set
 
 'ufi config' shows what is in use; 'ufi config --help' has the details.
 
@@ -47,9 +47,9 @@ ufi [flags]
 ```
   # Once: the gateway, its certificate, and where the key comes from
   # (any password manager or secrets agent)
-  export UNIFI_HOST=https://192.168.1.1
-  export UNIFI_CERT_SHA256=<fingerprint>
-  export UNIFI_API_KEY_COMMAND='pass show unifi/api-key'
+  export UFI_HOST=https://192.168.1.1
+  export UFI_CERT_SHA256=<fingerprint>
+  export UFI_API_KEY_COMMAND='pass show unifi/api-key'
   ufi config --check
 
   ufi sites
@@ -66,7 +66,7 @@ ufi [flags]
 
 ```
   -h, --help               help for ufi
-      --host string        console URL, e.g. https://192.168.1.1 (overrides UNIFI_HOST)
+      --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)

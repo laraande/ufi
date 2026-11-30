@@ -23,29 +23,29 @@ key comes from. The key itself is never printed.
 
 The certificate is checked one of three ways:
 
-  UNIFI_CERT_SHA256  pin: trust exactly the certificate with this SHA-256
-                     fingerprint (for the console's self-signed default)
-  UNIFI_CA_FILE      trust certificates signed by the CAs in this PEM file
-  neither            standard verification against the system's CAs (for a
-                     certificate from a public CA, e.g. Let's Encrypt;
-                     UNIFI_HOST must then be the name on the certificate)
+  UFI_CERT_SHA256  pin: trust exactly the certificate with this SHA-256
+                   fingerprint (for the console's self-signed default)
+  UFI_CA_FILE      trust certificates signed by the CAs in this PEM file
+  neither          standard verification against the system's CAs (for a
+                   certificate from a public CA, e.g. Let's Encrypt;
+                   UFI_HOST must then be the name on the certificate)
 
-Setting both UNIFI_CERT_SHA256 and UNIFI_CA_FILE is an error, and so is an
-IP address in UNIFI_HOST with neither (a public CA can't vouch for it).
+Setting both UFI_CERT_SHA256 and UFI_CA_FILE is an error, and so is an
+IP address in UFI_HOST with neither (a public CA can't vouch for it).
 ufi never skips verification.
 
 The API key is read from exactly one of:
 
-  UNIFI_API_KEY             the key itself
-  UNIFI_API_KEY_FILE        a file that holds the key
-  UNIFI_API_KEY_COMMAND     a command that prints the key on stdout, run
-                            without a shell (quotes work; $VARS, pipes and
-                            globs don't); its stderr and stdin are passed
-                            through so it can prompt. Timeout 60s, or
-                            UNIFI_API_KEY_COMMAND_TIMEOUT (e.g. 90s)
+  UFI_API_KEY          the key itself
+  UFI_API_KEY_FILE     a file that holds the key
+  UFI_API_KEY_COMMAND  a command that prints the key on stdout, run
+                       without a shell (quotes work; $VARS, pipes and
+                       globs don't); its stderr and stdin are passed
+                       through so it can prompt. Timeout 60s, or
+                       UFI_API_KEY_COMMAND_TIMEOUT (e.g. 90s)
 
 Setting more than one of these is an error. With none set, ufi uses the
-systemd credential "unifi-api-key" ($CREDENTIALS_DIRECTORY/unifi-api-key)
+systemd credential "ufi-api-key" ($CREDENTIALS_DIRECTORY/ufi-api-key)
 when it runs in a unit with LoadCredential= or LoadCredentialEncrypted=.
 
 ufi config reads key files to check them but never runs the key command.
@@ -54,9 +54,9 @@ gateway once (GET info) to prove the whole setup works.`,
 		Example: `  ufi config
   ufi config --check
 
-  # Try a key source, with UNIFI_HOST and UNIFI_CERT_SHA256 already set:
-  UNIFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
-  UNIFI_API_KEY_FILE=/run/secrets/unifi-api-key ufi config --json`,
+  # Try a key source, with UFI_HOST and UFI_CERT_SHA256 already set:
+  UFI_API_KEY_COMMAND='pass show unifi/api-key' ufi config --check
+  UFI_API_KEY_FILE=/run/secrets/ufi-api-key ufi config --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()

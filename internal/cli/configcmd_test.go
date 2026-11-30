@@ -77,7 +77,7 @@ func TestConfigCommand(t *testing.T) {
 
 	r = runEnv(t, with(map[string]string{unifi.EnvAPIKey: unifitest.APIKey}), "config", "--json")
 	var m map[string]struct{ Value, Status string }
-	if err := json.Unmarshal([]byte(r.out), &m); err != nil || m["api_key"].Value != "UNIFI_API_KEY" || m["host"].Status != "ok" {
+	if err := json.Unmarshal([]byte(r.out), &m); err != nil || m["api_key"].Value != "UFI_API_KEY" || m["host"].Status != "ok" {
 		t.Errorf("json: %v %+v", err, m)
 	}
 
@@ -95,17 +95,17 @@ func TestConfigCommandProblems(t *testing.T) {
 		env  map[string]string
 		want []string
 	}{
-		{"nothing set", nil, []string{"UNIFI_HOST is not set", "no API key source is set"}},
+		{"nothing set", nil, []string{"UFI_HOST is not set", "no API key source is set"}},
 		{"two sources", map[string]string{
 			unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: strings.Repeat("ab", 32),
 			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyCommand: "x",
-		}, []string{"UNIFI_API_KEY and UNIFI_API_KEY_COMMAND"}},
+		}, []string{"UFI_API_KEY and UFI_API_KEY_COMMAND"}},
 		{"check skips gateway", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: "abcd", unifi.EnvAPIKey: "k"},
-			[]string{"UNIFI_CERT_SHA256 is invalid", "skipped"}},
+			[]string{"UFI_CERT_SHA256 is invalid", "skipped"}},
 		{"pin and CA file", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: strings.Repeat("ab", 32),
 			unifi.EnvCAFile: "/ca.pem", unifi.EnvAPIKey: "k"}, []string{"are both set", "skipped"}},
 		{"bad CA file", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCAFile: "/nonexistent.pem", unifi.EnvAPIKey: "k"},
-			[]string{"UNIFI_CA_FILE is invalid", "skipped"}},
+			[]string{"UFI_CA_FILE is invalid", "skipped"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -188,7 +188,7 @@ func TestCertificateModes(t *testing.T) {
 
 	// Both a pin and a CA file: the row names both.
 	r := runEnv(t, with(map[string]string{unifi.EnvHost: host, unifi.EnvCertSHA256: strings.Repeat("ab", 32), unifi.EnvCAFile: "/x.pem"}), "config")
-	if r.code != cli.ExitAPI || !strings.Contains(r.out, "UNIFI_CERT_SHA256 and UNIFI_CA_FILE=/x.pem") {
+	if r.code != cli.ExitAPI || !strings.Contains(r.out, "UFI_CERT_SHA256 and UFI_CA_FILE=/x.pem") {
 		t.Errorf("conflict: code %d\n%s", r.code, r.out)
 	}
 
@@ -219,7 +219,7 @@ func TestCertificateModes(t *testing.T) {
 		unifi.EnvAPIKeyCommand: `/bin/sh -c 'echo run >> "$1"; echo k' sh ` + runs}
 	for _, args := range [][]string{{"sites"}, {"config"}} {
 		r = runEnv(t, ipEnv, args...)
-		if r.code != cli.ExitAPI || !strings.Contains(r.out+r.err, "UNIFI_CERT_SHA256 is not set") {
+		if r.code != cli.ExitAPI || !strings.Contains(r.out+r.err, "UFI_CERT_SHA256 is not set") {
 			t.Errorf("%v, IP without pin: code %d\n%s%s", args, r.code, r.out, r.err)
 		}
 	}
@@ -227,7 +227,7 @@ func TestCertificateModes(t *testing.T) {
 		t.Error("the key command ran although the certificate setting was missing")
 	}
 
-	// --host overrides UNIFI_HOST, for every command and in ufi config.
+	// --host overrides UFI_HOST, for every command and in ufi config.
 	e := serverEnv(srv)
 	for k, v := range key {
 		e[k] = v
