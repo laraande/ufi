@@ -32,3 +32,4 @@ The first release. It will become v0.1.0.
 - `--debug` / `UFI_DEBUG=1` to log requests and the console's version.
 - A Claude Code skill (`make skill`), generated CLI docs in `docs/cli`, and
   CI on Linux and macOS.
+- MIT license, and a README note that ufi is not affiliated with Ubiquiti.

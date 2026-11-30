@@ -8,6 +8,9 @@ network is set up: devices, clients, VLANs, SSIDs, firewall zones and policies.
 A few commands also read traffic and port statistics from the network app's
 undocumented internal API (see [Internal API commands](#internal-api-commands)).
 
+ufi is an independent project. It is not affiliated with, endorsed by or
+supported by Ubiquiti Inc. UniFi is a trademark of Ubiquiti Inc.
+
 ## Quickstart
 
 You need Go 1.27 or later, macOS or Linux, and your console's IP address.
@@ -398,3 +401,7 @@ them directly too:
   after the API spec. These live in test code. The internal API commands are
   tested the same way, with data shaped after real `stat/sta`, `stat/device`
   and `stat/health` responses.
+
+## License
+
+[MIT](LICENSE).
