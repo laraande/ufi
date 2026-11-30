@@ -298,6 +298,12 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 
 // Execute runs the command line and returns the process exit code.
 func Execute(ctx context.Context, app *App, args []string) int {
+	// Everything ufi writes to stderr (errors, warnings, --debug) can carry
+	// text from the console, such as an error body, so strip terminal
+	// controls from all of it in one place.
+	a := *app
+	a.Err = &stderrSanitizer{w: app.Err}
+	app = &a
 	root, g := newRoot(app)
 	if args == nil {
 		args = []string{} // cobra would otherwise read os.Args

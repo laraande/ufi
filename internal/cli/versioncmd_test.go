@@ -2,6 +2,7 @@ package cli_test
 
 import (
 	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -143,5 +144,28 @@ func TestDebugConsoleVersionOutput(t *testing.T) {
 		if strings.ContainsAny(r.err, "\x1b\x07") || !strings.Contains(r.err, tc.want) {
 			t.Errorf("%q: stderr = %q", tc.version, r.err)
 		}
+	}
+}
+
+// Console-sourced text in errors and --debug output reaches stderr without
+// terminal controls; line breaks stay.
+func TestStderrIsSanitized(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	srv.Handle("sites", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"statusCode":500,"code":"x","message":"boom\u001b]0;pwned\u0007\u001b[2J\u202e"}`))
+	})
+	e := serverEnv(srv)
+	e[unifi.EnvAPIKey] = unifitest.APIKey
+	for _, args := range [][]string{{"sites"}, {"--debug", "sites"}} {
+		r := runEnv(t, e, args...)
+		if r.code != cli.ExitAPI || strings.ContainsAny(r.err, "\x1b\x07\u202e") || !strings.Contains(r.err, "boom ]0;pwned") {
+			t.Errorf("%v: code %d, stderr %q", args, r.code, r.err)
+		}
+	}
+	// Multi-line messages keep their line breaks.
+	if r := runEnv(t, nil, "sites"); !strings.Contains(r.err, "\n") {
+		t.Errorf("line breaks lost: %q", r.err)
 	}
 }
