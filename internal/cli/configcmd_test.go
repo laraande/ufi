@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -272,5 +273,33 @@ func TestConfigOutputLayout(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// Docs must never set the pin from a live command: in a shell profile that
+// would trust whatever certificate is presented at every shell start.
+func TestDocsNeverPinFromALiveCommand(t *testing.T) {
+	t.Parallel()
+	live := regexp.MustCompile(`UFI_CERT_SHA256=["']?(\$\(|` + "`" + `)`)
+	root := unifitest.RepoRoot(t)
+	files := []string{"README.md", filepath.Join("skills", "ufi", "SKILL.md")}
+	docs, _ := filepath.Glob(filepath.Join(root, "docs", "cli", "*.md"))
+	for _, d := range docs {
+		rel, _ := filepath.Rel(root, d)
+		files = append(files, rel)
+	}
+	for _, f := range files {
+		b, err := os.ReadFile(filepath.Join(root, f)) //nolint:gosec // fixed files in the repo
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(b), "\n") {
+			if live.MatchString(line) {
+				t.Errorf("%s:%d sets UFI_CERT_SHA256 from a command: %s", f, i+1, line)
+			}
+		}
+	}
+	if !live.MatchString(`export UFI_CERT_SHA256="$(openssl s_client ...)"`) {
+		t.Error("pattern no longer catches the bad form")
 	}
 }

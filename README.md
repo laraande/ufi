@@ -10,27 +10,59 @@ undocumented internal API (see [Internal API commands](#internal-api-commands)).
 
 ## Quickstart
 
-You need Go 1.27 or later, macOS or Linux, your console's IP address, and an
-API key (UniFi Network → Settings → Control Plane → Integrations → create
-key), stored in a password manager.
+You need Go 1.27 or later, macOS or Linux, and your console's IP address.
+
+**1. Build and install:**
 
 ```sh
 git clone https://github.com/laraande/ufi.git && cd ufi
-make install                 # builds ufi into ~/go/bin; make sure that's on your PATH
+make install                        # builds ufi into ~/go/bin
+export PATH="$PATH:$HOME/go/bin"    # if ~/go/bin isn't on your PATH yet
+```
 
-# The three settings ufi needs (add them to ~/.zshrc or ~/.bashrc to keep them):
+**2. Get the console's certificate fingerprint**, once, while you're on your
+own network. Set `GW` to your console's IP:
+
+```sh
+GW=192.168.1.1
+openssl s_client -connect $GW:443 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
+It prints something like `sha256 Fingerprint=C3:1F:…:7B:5D`. Copy that value.
+
+**3. Store an API key.** Create one in UniFi Network (Settings → Control
+Plane → Integrations), then save it, for example in the macOS Keychain (the
+prompt hides what you type):
+
+```sh
+security add-generic-password -a "$USER" -s ufi-api-key -w
+```
+
+On Linux, or with a password manager, see [step 4 of Setup](#4-ufi_api_key_command-a-command-that-prints-the-api-key).
+
+**4. Add the three settings to `~/.zshrc` or `~/.bashrc`**, with your IP and
+the fingerprint you copied pasted in as plain text:
+
+```sh
 export UFI_HOST=https://192.168.1.1
-export UFI_CERT_SHA256="$(openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null \
-  | openssl x509 -noout -fingerprint -sha256)"     # run this on your own network
-export UFI_API_KEY_COMMAND='pass show unifi/api-key'   # any command that prints the key
+export UFI_CERT_SHA256=C3:1F:…:7B:5D
+export UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
+```
 
-ufi config --check           # every row should say ok
+Paste the value, not the `openssl` command: a command in your profile would
+trust whatever certificate the network presents each time a shell starts,
+which defeats the pin.
+
+**5. Check and run** (in a new terminal):
+
+```sh
+ufi config --check     # every row should say ok
 ufi devices
 ufi --help
 ```
 
 [Setup](#setup) explains each step and the alternatives: other password
-managers, no password manager, systemd and CI, and CA-signed certificates.
+managers, systemd and CI, and CA-signed certificates.
 
 ## Read-only by construction
 
@@ -82,8 +114,11 @@ openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null \
   | openssl x509 -noout -fingerprint -sha256
 ```
 
-Use the hex value it prints. Colons and the `sha256 Fingerprint=` prefix are
-fine either way. If you've given your console a certificate from a public
+Copy the hex value it prints into `UFI_CERT_SHA256` as plain text. Colons
+and the `sha256 Fingerprint=` prefix are fine either way. Don't put the
+`openssl` command itself into your profile: it would trust whatever
+certificate the network presents each time a shell starts, which defeats
+the pin. If you've given your console a certificate from a public
 or private CA, see [Certificates](#certificates) instead.
 
 ### 4. `UFI_API_KEY_COMMAND`: a command that prints the API key
