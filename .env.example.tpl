@@ -1,4 +1,5 @@
-# For 1Password's `op run` only (other setups: see "Supplying the API key"
+# For 1Password's `op run` only (other setups: see "Setup" and "Other ways
+# to supply the API key"
 # in README.md). Copy to .env.tpl and fill in. Values can be op://
 # references or literals.
 UFI_HOST=https://<gateway-ip>

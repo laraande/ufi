@@ -16,125 +16,122 @@ writes, and tests prove that POST, PUT, PATCH and DELETE are refused.
 
 ## Setup
 
-Runs on macOS and Linux (Windows may work but is not tested). Requires Go 1.27+.
+ufi runs on macOS and Linux (Windows may work but is not tested). It needs
+three environment variables:
 
-1. **API key:** in UniFi Network, go to Settings → Control Plane → Integrations
-   and create a key.
-2. **Certificate:** by default the console uses a self-signed certificate,
-   which ufi pins by its SHA-256 fingerprint. Get it while you're on your own
-   network:
-
-   ```sh
-   openssl s_client -connect <gateway-ip>:443 </dev/null 2>/dev/null \
-     | openssl x509 -noout -fingerprint -sha256
-   ```
-
-   Any format works: with or without colons, and with or without the
-   `sha256 Fingerprint=` prefix. If your console has a certificate from a
-   public or private CA instead, see [Certificates](#certificates).
-3. **Host and fingerprint:** set `UFI_HOST=https://<gateway-ip>` and
-   `UFI_CERT_SHA256=<fingerprint>`. They aren't secret. `--host` overrides
-   `UFI_HOST` for one command, e.g. to reach a second console.
-4. **API key:** give ufi the key one of the ways in
-   [Supplying the API key](#supplying-the-api-key).
-5. **Check and run:**
-
-   ```sh
-   go install ./cmd/ufi    # into ~/go/bin; or: make install
-   ufi config --check      # shows where each setting comes from and calls the gateway once
-   ufi devices
-   ```
-
-## Certificates
-
-ufi always verifies the console's certificate. Pick the way that matches
-your console:
-
-| Console certificate | Set | Notes |
+| Variable | What it is | Example |
 |---|---|---|
-| Self-signed (the UniFi default) | `UFI_CERT_SHA256=<fingerprint>` | Only that exact certificate is trusted. If the console gets a new certificate, update the fingerprint. |
-| From a public CA (e.g. Let's Encrypt on your own domain) | nothing | Verified against your system's CAs, and keeps working after renewals. `UFI_HOST` must use the name on the certificate (`https://unifi.example.com`), not the IP. |
-| From your own CA | `UFI_CA_FILE=/path/to/ca.pem` | Verified against the CAs in that file only. |
+| `UFI_HOST` | Your console's address | `https://192.168.1.1` |
+| `UFI_CERT_SHA256` | The fingerprint of the console's certificate, so ufi can trust it | `c3:1f:f0:…:7b:5d` |
+| `UFI_API_KEY_COMMAND` | A command that prints your API key | `op read op://Private/UniFi/credential` |
 
-Setting both `UFI_CERT_SHA256` and `UFI_CA_FILE` is an error, and so is
-an IP address in `UFI_HOST` with neither: public CAs don't issue
-certificates for private IPs, so that is almost always a forgotten pin, and
-ufi says so before running any key command. There is no option to skip
-verification: pinning covers self-signed consoles safely.
-`ufi config` shows which mode is in use.
+The steps below get each value, put them in your shell profile, and check
+the result.
 
-If verification fails, don't copy a fingerprint from anywhere you can't
-trust: someone intercepting the connection would show you theirs. Run the
-`openssl` command above while you're on your own network.
+### 1. Install ufi
 
-## Supplying the API key
-
-Every setup needs three settings: `UFI_HOST`, `UFI_CERT_SHA256` (for
-the default self-signed certificate; see [Certificates](#certificates)),
-and one source for the API key. Each example below shows all three.
-(Earlier builds read `UNIFI_*` names. ufi now reads only `UFI_*`, and when
-a setting is missing but its old name is set, the error tells you which to
-rename.)
-`ufi config` shows which are set and where the key comes from.
-
-ufi reads the key from exactly one of these. Setting more than one is an
-error, so a forgotten variable can't silently win. ufi never stores, caches
-or prints the key, and `ufi config` shows which source is in use.
-
-| Source | Example |
-|---|---|
-| `UFI_API_KEY_COMMAND`: a command that prints the key | `UFI_API_KEY_COMMAND='pass show unifi/api-key'` |
-| `UFI_API_KEY_FILE`: a file holding the key | `UFI_API_KEY_FILE=/run/secrets/ufi-api-key` |
-| `UFI_API_KEY`: the key itself, set by a wrapper or CI | `op run --env-file=.env.tpl -- ufi devices` |
-| systemd credential `ufi-api-key`, used when none of the above is set | `LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key` |
-
-**A command** (password managers, secrets agents): ufi runs it only when
-it needs to talk to the gateway, without a shell. Quotes work; `$VARS`,
-pipes and globs don't, so write `sh -c '...'` if you need them. The
-command's stdin and stderr are passed through, so it can prompt ("approve
-on your Mac", Touch ID). It must print only the key on stdout. It has 60
-seconds, or `UFI_API_KEY_COMMAND_TIMEOUT` (e.g. `90s`). Errors show its
-exit status, never its output. Examples:
+Requires Go 1.27 or later. From this repository:
 
 ```sh
-UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'   # macOS Keychain
-UFI_API_KEY_COMMAND='secret-tool lookup service ufi-api-key'   # Linux desktop keyring
-UFI_API_KEY_COMMAND='pass show unifi/api-key'                  # pass
-UFI_API_KEY_COMMAND='bw get password ufi-api-key'              # Bitwarden
-UFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'    # 1Password
-UFI_API_KEY_COMMAND='secrets-agent get ufi-api-key'          # your own agent or gateway
+make install    # or: go install ./cmd/ufi; puts ufi in ~/go/bin
 ```
 
-**No password manager?** Your OS keyring works. Store the key once (the
-prompt hides it), then use the matching command above:
+Make sure `~/go/bin` is on your `PATH`.
+
+### 2. `UFI_HOST`: the console's address
+
+`https://` followed by your UniFi console's IP address, usually your
+default gateway. To find it:
 
 ```sh
-security add-generic-password -a "$USER" -s ufi-api-key -w       # macOS
-secret-tool store --label='UniFi API key' service ufi-api-key    # Linux desktop
+route -n get default | awk '/gateway/ {print $2}'   # macOS
+ip route show default | awk '{print $3}'            # Linux
 ```
 
-**Your shell** (also what Claude Code uses): put all three in your shell
-profile (`~/.zshrc` or `~/.bashrc`):
+### 3. `UFI_CERT_SHA256`: the certificate fingerprint
+
+UniFi consoles use a self-signed certificate, which ufi pins by its SHA-256
+fingerprint. Get it while you're on your own network:
+
+```sh
+openssl s_client -connect 192.168.1.1:443 </dev/null 2>/dev/null \
+  | openssl x509 -noout -fingerprint -sha256
+```
+
+Use the hex value it prints. Colons and the `sha256 Fingerprint=` prefix are
+fine either way. If you've given your console a certificate from a public
+or private CA, see [Certificates](#certificates) instead.
+
+### 4. `UFI_API_KEY_COMMAND`: a command that prints the API key
+
+1. **Create a key:** in UniFi Network, go to Settings → Control Plane →
+   Integrations and create an API key. Copy it.
+2. **Store it** in your password manager. Or, if you don't use one, in your
+   OS keyring (the prompt hides what you type):
+
+   ```sh
+   security add-generic-password -a "$USER" -s ufi-api-key -w       # macOS Keychain
+   secret-tool store --label='UniFi API key' service ufi-api-key    # Linux desktop keyring
+   ```
+
+3. **Pick the command** that prints it:
+
+   | Where the key is | `UFI_API_KEY_COMMAND` |
+   |---|---|
+   | 1Password | `op read op://<vault>/<item>/credential` |
+   | Bitwarden | `bw get password ufi-api-key` |
+   | pass | `pass show unifi/api-key` |
+   | macOS Keychain | `security find-generic-password -s ufi-api-key -w` |
+   | Linux desktop keyring | `secret-tool lookup service ufi-api-key` |
+   | Your own secrets agent | whatever prints the key, e.g. `secrets-agent get ufi-api-key` |
+
+ufi runs the command only when it talks to the console, so your password
+manager may ask you to approve. It runs it without a shell (quotes work;
+`$VARS` and pipes don't) and gives it 60 seconds
+(`UFI_API_KEY_COMMAND_TIMEOUT=90s` to change that). ufi never stores,
+caches or prints the key.
+
+### 5. Put them in your shell profile
+
+In `~/.zshrc` or `~/.bashrc`:
 
 ```sh
 export UFI_HOST=https://192.168.1.1
-export UFI_CERT_SHA256=<fingerprint>
-export UFI_API_KEY_COMMAND='security find-generic-password -s ufi-api-key -w'
+export UFI_CERT_SHA256=c3:1f:f0:…:7b:5d
+export UFI_API_KEY_COMMAND='op read op://Private/UniFi/credential'
 ```
 
-**1Password with `op run`** also works: copy `.env.example.tpl` to
-`.env.tpl` (gitignored) and fill it in:
+Open a new terminal (and restart Claude Code, if you use it).
+
+### 6. Check
 
 ```sh
-UFI_HOST=https://192.168.1.1
-UFI_CERT_SHA256=<fingerprint>
-UFI_API_KEY=op://<vault>/<item>/credential
+ufi config --check
 ```
 
-then run `op run --env-file=.env.tpl -- ufi devices`.
+```
+SETTING      VALUE                                         STATUS
+HOST         https://192.168.1.1                           ok
+CERTIFICATE  pinned c3:1f:f0:…:7b:5d                       ok
+API KEY      UFI_API_KEY_COMMAND: op + 2 arguments (...)   ok
+GATEWAY      GET info (UniFi Network 11.0.104)             ok
+```
 
-**A container, CI job or script** that already has the key in a file or a
-variable:
+If a row isn't `ok`, the output says what to fix. Then try `ufi devices`.
+
+## Other ways to supply the API key
+
+`UFI_API_KEY_COMMAND` suits a person at a terminal. ufi also accepts the
+key in three other ways. Use exactly one: setting more than one is an error,
+so a forgotten variable can't silently win.
+
+| Variable | Use it for |
+|---|---|
+| `UFI_API_KEY_FILE` | A file that holds the key: Docker or Kubernetes secrets, files from a secrets tool |
+| `UFI_API_KEY` | The key itself, set by a wrapper such as `op run` or by CI |
+| systemd credential `ufi-api-key` | A systemd service; used when none of the variables is set |
+
+**A container, CI job or script:**
 
 ```sh
 UFI_HOST=https://192.168.1.1 \
@@ -145,9 +142,13 @@ UFI_API_KEY_FILE=/run/secrets/ufi-api-key \
 
 (or `UFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
 
+**1Password's `op run`:** copy `.env.example.tpl` to `.env.tpl` (gitignored),
+fill in `UFI_HOST`, `UFI_CERT_SHA256` and `UFI_API_KEY=op://<vault>/<item>/credential`,
+and run `op run --env-file=.env.tpl -- ufi devices`.
+
 **A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
-load it as a credential. systemd decrypts it into a private file only that
-service can read, and ufi finds it there:
+load it as a credential. systemd decrypts it into a private file that only
+that service can read, and ufi finds it there:
 
 ```sh
 sudo mkdir -p /etc/credstore.encrypted
@@ -167,6 +168,35 @@ To try it without writing a unit:
 `sudo systemd-run --wait --pipe -p LoadCredentialEncrypted=ufi-api-key:/etc/credstore.encrypted/ufi-api-key -E UFI_HOST=... -E UFI_CERT_SHA256=... /usr/local/bin/ufi config --check`.
 CI runs the same check with `LoadCredential=` on every PR.
 
+Earlier builds read `UNIFI_*` names. ufi now reads only `UFI_*`, and when a
+setting is missing but its old name is set, the error tells you which to
+rename.
+
+## Certificates
+
+ufi always verifies the console's certificate. [Setup](#setup) covers the
+usual case, a self-signed certificate pinned with `UFI_CERT_SHA256`. If
+your console has a different kind of certificate:
+
+| Console certificate | Set | Notes |
+|---|---|---|
+| Self-signed (the UniFi default) | `UFI_CERT_SHA256=<fingerprint>` | Only that exact certificate is trusted. If the console gets a new certificate, update the fingerprint. |
+| From a public CA (e.g. Let's Encrypt on your own domain) | nothing | Verified against your system's CAs, and keeps working after renewals. `UFI_HOST` must use the name on the certificate (`https://unifi.example.com`), not the IP. |
+| From your own CA | `UFI_CA_FILE=/path/to/ca.pem` | Verified against the CAs in that file only. |
+
+Setting both `UFI_CERT_SHA256` and `UFI_CA_FILE` is an error, and so is
+an IP address in `UFI_HOST` with neither: public CAs don't issue
+certificates for private IPs, so that is almost always a forgotten pin, and
+ufi says so before running any key command. There is no option to skip
+verification. `ufi config` shows which mode is in use.
+
+If verification fails, don't copy a fingerprint from anywhere you can't
+trust: someone intercepting the connection would show you theirs. Run the
+`openssl` command from [Setup](#3-ufi_cert_sha256-the-certificate-fingerprint)
+while you're on your own network.
+
+`--host` overrides `UFI_HOST` for one command, e.g. to reach a second console.
+
 ## Using ufi from Claude Code
 
 `skills/ufi/SKILL.md` is a Claude Code skill. It tells Claude when to use
@@ -176,33 +206,20 @@ your secrets tool itself (`op run`, `pass`, ...): that would let any command
 get your secrets.
 
 ```sh
-make install   # binary into ~/go/bin
 make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it current)
 ```
 
-The skill only needs `ufi` on your `PATH` and the three settings exported
-in your shell profile, with the key coming from a command. For example, with
-1Password:
+If you followed [Setup](#setup), Claude Code can use ufi after a restart:
+it reads your shell profile when a session starts. Use the exports, not an
+alias that wraps ufi in `op run`. Such an alias asks your password manager
+on every call (even `ufi --help`), only exists in interactive shells, and
+puts the key into the environment of the whole process.
 
-```sh
-export UFI_HOST=https://192.168.1.1
-export UFI_CERT_SHA256=<fingerprint>
-export UFI_API_KEY_COMMAND='op read op://<vault>/<item>/credential'
-```
-
-Use exports rather than an alias that wraps ufi in `op run`. An alias asks
-your password manager on every call, even `ufi --help`; it only exists in
-interactive shells; and it puts the key into the environment of the whole
-process. With a key command, ufi fetches the key only when it talks to the
-gateway, and hands it to nothing else.
-
-Claude Code reads your profile when a session starts, so restart it after
-changing your profile. When Claude runs a ufi command that needs the key,
-your password manager or secrets agent asks you to approve it as usual.
-Claude can't see or answer that prompt, and the key never reaches its
-shell or the conversation. If nobody approves, the key command times out
-after 60 seconds and ufi exits 2; the skill tells Claude to report that and
-stop.
+When Claude runs a ufi command that needs the key, your password manager or
+secrets agent asks you to approve it as usual. Claude can't see or answer
+that prompt, and the key never reaches its shell or the conversation. If
+nobody approves, the key command times out after 60 seconds and ufi exits
+2; the skill tells Claude to report that and stop.
 
 ## Commands
 
