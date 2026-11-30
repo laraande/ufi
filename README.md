@@ -180,17 +180,29 @@ make install   # binary into ~/go/bin
 make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it current)
 ```
 
-The skill only needs a `ufi` command that works in Claude Code's shell.
-The simplest way is the three `export` lines from
-[Supplying the API key](#supplying-the-api-key) in your shell profile. With
-1Password's `op run`, an alias works too:
+The skill only needs `ufi` on your `PATH` and the three settings exported
+in your shell profile, with the key coming from a command. For example, with
+1Password:
 
 ```sh
-alias ufi='op run --env-file=$HOME/github/laraande/ufi/.env.tpl -- $HOME/go/bin/ufi'
+export UFI_HOST=https://192.168.1.1
+export UFI_CERT_SHA256=<fingerprint>
+export UFI_API_KEY_COMMAND='op read op://<vault>/<item>/credential'
 ```
 
-Restart Claude Code after changing your profile. Your password manager or
-secrets agent may still ask you to approve the first use of the key.
+Use exports rather than an alias that wraps ufi in `op run`. An alias asks
+your password manager on every call, even `ufi --help`; it only exists in
+interactive shells; and it puts the key into the environment of the whole
+process. With a key command, ufi fetches the key only when it talks to the
+gateway, and hands it to nothing else.
+
+Claude Code reads your profile when a session starts, so restart it after
+changing your profile. When Claude runs a ufi command that needs the key,
+your password manager or secrets agent asks you to approve it as usual.
+Claude can't see or answer that prompt, and the key never reaches its
+shell or the conversation. If nobody approves, the key command times out
+after 60 seconds and ufi exits 2; the skill tells Claude to report that and
+stop.
 
 ## Commands
 
