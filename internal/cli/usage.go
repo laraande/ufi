@@ -46,7 +46,11 @@ endpoints. It stands in for 'ufi show networks <id> references', which
 returns HTTP 500 on UniFi Network 11.0.104. It covers SSIDs, zones and
 policies, not every kind of reference.
 
-An SSID on the "native" network counts toward the default network.`,
+An SSID on the "native" network counts toward the default network.
+
+--json prints ufi's own shape, one object per network:
+{network: {id, name, vlanId, default}, zone, ssids: [{id, name}],
+firewallPolicies: {asSource, asDestination}}.`,
 		Example: `  ufi network-usage
   ufi network-usage --json | jq '.[] | {name: .network.name, ssids: [.ssids[].name]}'`,
 		Args: cobra.NoArgs,

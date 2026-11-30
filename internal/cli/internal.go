@@ -369,13 +369,14 @@ func healthDetail(h unifi.Health) string {
 }
 
 func internalGetCmd(g *globals) *cobra.Command {
-	return &cobra.Command{
+	return alwaysJSON(&cobra.Command{
 		Use:     "internal-get <path>",
 		GroupID: internalGroup,
 		Short:   "GET a statistics path (s/{site}/stat/...) of the internal API",
 		Long: `Raw escape hatch for the internal API: GET a path relative to
-/proxy/network/api and pretty-print the response. "{site}" is replaced with
-the selected site's internal reference (e.g. "default"), which is what this
+/proxy/network/api and pretty-print the response, which is always JSON
+(--json has no effect). "{site}" is replaced with the selected site's
+internal reference (e.g. "default"), which is what this
 API uses instead of the site id.
 
 Only statistics paths (s/{site}/stat/...) are allowed. Configuration paths
@@ -414,7 +415,7 @@ that need POST (such as stat/report) are not available.
 			}
 			return printRawJSON(g.app.Out, body)
 		},
-	}
+	}, g)
 }
 
 // num formats a number without a fraction when it is whole.

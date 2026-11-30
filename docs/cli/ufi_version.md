@@ -8,6 +8,8 @@ Show ufi's version (git tag or pseudo-version, commit, Go version) and the
 UniFi Network versions it was built for and tested with. Works offline and
 never reads the API key; 'ufi --version' prints the same text.
 
+--json prints {version, revision, modified, go, api: {builtFor, testedWith}}.
+
 To see the version your console runs, use 'ufi config --check' or any
 command with --debug.
 

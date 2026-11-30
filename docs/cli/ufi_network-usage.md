@@ -15,6 +15,10 @@ policies, not every kind of reference.
 
 An SSID on the "native" network counts toward the default network.
 
+--json prints ufi's own shape, one object per network:
+{network: {id, name, vlanId, default}, zone, ssids: [{id, name}],
+firewallPolicies: {asSource, asDestination}}.
+
 ```
 ufi network-usage [flags]
 ```

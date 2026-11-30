@@ -33,3 +33,10 @@ The first release. It will become v0.1.0.
 - A Claude Code skill (`make skill`), generated CLI docs in `docs/cli`, and
   CI on Linux and macOS.
 - MIT license, and a README note that ufi is not affiliated with Ubiquiti.
+
+### Fixed
+
+- `--version` honors `--json`.
+- Help is accurate about `--json`: `show`, `get` and `internal-get` always
+  print JSON and no longer list `--json` as a switch, and `network-usage`,
+  `config` and `version` describe their JSON shapes.

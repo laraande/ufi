@@ -12,8 +12,19 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/spf13/cobra"
+
 	"github.com/laraande/ufi/internal/unifi"
 )
+
+// alwaysJSON marks a command whose output is JSON regardless of --json. It
+// shadows the global flag with a hidden local one, so --json is still
+// accepted but no longer advertised as "instead of a table" in its help.
+func alwaysJSON(cmd *cobra.Command, g *globals) *cobra.Command {
+	cmd.Flags().BoolVar(&g.json, "json", false, "no effect: output is always JSON")
+	_ = cmd.Flags().MarkHidden("json")
+	return cmd
+}
 
 // printJSON writes v as indented JSON.
 func printJSON(w io.Writer, v any) error {

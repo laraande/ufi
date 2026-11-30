@@ -5,8 +5,9 @@ GET a statistics path (s/{site}/stat/...) of the internal API
 ### Synopsis
 
 Raw escape hatch for the internal API: GET a path relative to
-/proxy/network/api and pretty-print the response. "{site}" is replaced with
-the selected site's internal reference (e.g. "default"), which is what this
+/proxy/network/api and pretty-print the response, which is always JSON
+(--json has no effect). "{site}" is replaced with the selected site's
+internal reference (e.g. "default"), which is what this
 API uses instead of the site id.
 
 Only statistics paths (s/{site}/stat/...) are allowed. Configuration paths
@@ -45,7 +46,6 @@ ufi internal-get <path> [flags]
 ```
       --debug              log each request and the console's version to stderr (or set UFI_DEBUG=1); never logs the API key
       --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
-      --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
   -v, --version            print ufi's version and exit (as JSON with --json)
