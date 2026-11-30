@@ -65,6 +65,7 @@ ufi [flags]
 ### Options
 
 ```
+      --debug              log each request and the console's version to stderr (or set UFI_DEBUG=1); never logs the API key
   -h, --help               help for ufi
       --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
       --json               print JSON instead of a table
@@ -88,5 +89,6 @@ ufi [flags]
 * [ufi show](ufi_show.md)	 - Show one item in full (device ports and radios, network subnets, ...)
 * [ufi sites](ufi_sites.md)	 - List sites
 * [ufi traffic](ufi_traffic.md)	 - Per-client traffic and the switch port or AP each client is on
+* [ufi version](ufi_version.md)	 - Show ufi's version and the UniFi Network versions it supports
 * [ufi wifi](ufi_wifi.md)	 - List WiFi broadcasts (SSIDs) and the network each one uses
 

@@ -40,6 +40,13 @@ type Option func(*options)
 
 type options struct {
 	timeout time.Duration
+	debug   io.Writer
+}
+
+// WithDebug logs every request (method, path, status, duration) to w. It
+// never logs headers, so the API key is never written.
+func WithDebug(w io.Writer) Option {
+	return func(o *options) { o.debug = w }
 }
 
 // WithTimeout sets the per-request timeout (default 30s).
@@ -77,7 +84,7 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 		internal: &internal,
 		apiKey:   cfg.APIKey,
 		http: &http.Client{
-			Transport: ReadOnly(tr),
+			Transport: ReadOnly(debugTransport(tr, o.debug)),
 			Timeout:   o.timeout,
 			// Never follow a redirect off the gateway with the API key.
 			CheckRedirect: func(*http.Request, []*http.Request) error {

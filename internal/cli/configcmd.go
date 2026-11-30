@@ -68,6 +68,7 @@ gateway once (GET info) to prove the whole setup works.`,
 				Value  string `json:"value"`
 				Status string `json:"status"`           // short: ok, missing, invalid, ...
 				Detail string `json:"detail,omitempty"` // what is wrong and how to fix it
+				Note   string `json:"note,omitempty"`   // information that needs no fix
 			}
 			var lines []line
 			ok := true
@@ -126,8 +127,21 @@ gateway once (GET info) to prove the whole setup works.`,
 					lines = append(lines, line{Name: "GATEWAY", Value: "-", Status: "skipped"})
 				} else {
 					cfg.APIKey = key
-					version, err := gatewayCheck(ctx, cfg, g)
-					add("GATEWAY", strings.TrimSpace("GET info "+version), err)
+					console, err := gatewayCheck(ctx, cfg, g)
+					value := "GET info"
+					if console != "" {
+						value += " (UniFi Network " + console + ")"
+					}
+					add("GATEWAY", value, err)
+					if err == nil && console != "" {
+						if note, warn := unifi.ConsoleVersionNote(console); note != "" {
+							l := &lines[len(lines)-1]
+							l.Note = note
+							if warn {
+								l.Status = "warning" // still exit 0: the check passed
+							}
+						}
+					}
 				}
 			}
 
@@ -149,16 +163,26 @@ gateway once (GET info) to prove the whole setup works.`,
 				}
 				// The full advice goes below the table, where multi-line
 				// messages stay readable.
-				var fix strings.Builder
+				var fix, notes strings.Builder
+				item := func(name, text string) string {
+					return "  " + name + ": " + strings.ReplaceAll(sanitizeLines(text), "\n", "\n    ") + "\n"
+				}
 				for _, l := range lines {
-					if l.Detail == "" {
+					if l.Detail != "" {
+						fix.WriteString(item(l.Name, l.Detail))
+					}
+					if l.Note != "" {
+						notes.WriteString(item(l.Name, l.Note))
+					}
+				}
+				for _, sec := range []struct {
+					title string
+					b     *strings.Builder
+				}{{"To fix", &fix}, {"Notes", &notes}} {
+					if sec.b.Len() == 0 {
 						continue
 					}
-					msg := strings.ReplaceAll(sanitizeLines(l.Detail), "\n", "\n    ")
-					fix.WriteString("  " + l.Name + ": " + msg + "\n")
-				}
-				if fix.Len() > 0 {
-					if _, err := fmt.Fprintf(g.app.Out, "\nTo fix:\n%s", fix.String()); err != nil {
+					if _, err := fmt.Fprintf(g.app.Out, "\n%s:\n%s", sec.title, sec.b.String()); err != nil {
 						return err
 					}
 				}
@@ -223,9 +247,10 @@ func tlsValue(cfg unifi.Config, err error, getenv func(string) string) string {
 }
 
 // gatewayCheck makes one read with the key already fetched, so a key
-// command runs (and prompts) only once. It returns the Network version.
+// command runs (and prompts) only once. It returns the console's UniFi
+// Network version.
 func gatewayCheck(ctx context.Context, cfg unifi.Config, g *globals) (string, error) {
-	c, err := unifi.New(cfg, unifi.WithTimeout(g.timeout))
+	c, err := unifi.New(cfg, g.clientOptions()...)
 	if err != nil {
 		return "", err
 	}
@@ -235,8 +260,5 @@ func gatewayCheck(ctx context.Context, cfg unifi.Config, g *globals) (string, er
 	if err := c.Get(ctx, "info", nil, &info); err != nil {
 		return "", err
 	}
-	if info.ApplicationVersion == "" {
-		return "", nil
-	}
-	return "(UniFi Network " + info.ApplicationVersion + ")", nil
+	return info.ApplicationVersion, nil
 }

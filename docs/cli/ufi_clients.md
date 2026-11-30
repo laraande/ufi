@@ -32,6 +32,7 @@ ufi clients [flags]
 ### Options inherited from parent commands
 
 ```
+      --debug              log each request and the console's version to stderr (or set UFI_DEBUG=1); never logs the API key
       --host string        console URL, e.g. https://192.168.1.1 (overrides UFI_HOST)
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)

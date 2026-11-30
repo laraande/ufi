@@ -69,6 +69,26 @@ understand how the network is set up.
   wireless clients use `tx_bytes` and carry `ap_mac`/`essid`. `stat/sta` has
   no client names; take them from the Integration API by MAC.
 
+## Versioning
+- ufi uses semantic versioning with git tags (vX.Y.Z). Go stamps the
+  version, commit and dirty flag into the binary (`internal/version`);
+  never hard-code a version.
+- Releases are cut by the user, not per PR. Never create or push a tag
+  unless asked.
+- Every user-visible change adds a line to CHANGELOG.md under
+  "Unreleased" (Added / Changed / Changed (breaking) / Fixed / Security).
+- Breaking: renaming or removing a command, flag or `UFI_*` variable;
+  changing a `--json` shape or a field's meaning; changing what an exit code
+  means. While 0.x, breaking changes bump the minor (0.1.x -> 0.2.0) and
+  features and fixes bump the patch; from 1.0, major/minor/patch as usual.
+  The most significant change since the last release decides.
+- `unifi.APIVersion` is the Integration API spec the registry was built
+  from; bump it only together with the registry and TestRegistryCoversSpec.
+- `unifi.TestedWith` (shown by `ufi --version` and README "Compatibility",
+  kept in sync by TestCompatibilityDocs) gains a version only after a live
+  `ufi config --check` and the main commands against a console running it.
+  Never add one from release notes.
+
 ## Toolchain
 - Platforms: macOS and Linux. Windows may build but is not tested,
   documented or packaged.
@@ -115,6 +135,7 @@ understand how the network is set up.
 - `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
 - `README.md`, `docs/cli` and `skills/ufi/SKILL.md` reflect any command changes.
+- CHANGELOG.md has an entry for any user-visible change.
 - CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
   on every PR (Linux). The test job also runs on macOS on pushes to main and
   manual runs. Actions are pinned to commit SHAs. Update the SHA and the

@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/laraande/ufi/internal/unifi"
+	"github.com/laraande/ufi/internal/version"
 )
 
 // Exit codes.
@@ -28,7 +30,7 @@ type App struct {
 	// the API key is never fetched for commands that don't need it.
 	// getenv reads settings, with command-line overrides such as --host
 	// already applied.
-	NewClient func(ctx context.Context, getenv func(string) string, timeout time.Duration) (*unifi.Client, error)
+	NewClient func(ctx context.Context, getenv func(string) string, timeout time.Duration, opts ...unifi.Option) (*unifi.Client, error)
 	// Getenv looks up configuration variables ('ufi config' reads them).
 	Getenv   func(string) string
 	Out, Err io.Writer
@@ -43,7 +45,7 @@ func DefaultApp() *App {
 // go to errOut.
 func EnvApp(getenv func(string) string, out, errOut io.Writer) *App {
 	return &App{
-		NewClient: func(ctx context.Context, getenv func(string) string, timeout time.Duration) (*unifi.Client, error) {
+		NewClient: func(ctx context.Context, getenv func(string) string, timeout time.Duration, opts ...unifi.Option) (*unifi.Client, error) {
 			cfg, src, err := unifi.Settings(getenv)
 			if err != nil {
 				return nil, err
@@ -52,7 +54,7 @@ func EnvApp(getenv func(string) string, out, errOut io.Writer) *App {
 			if cfg.APIKey, err = src.Key(ctx); err != nil {
 				return nil, err
 			}
-			return unifi.New(cfg, unifi.WithTimeout(timeout))
+			return unifi.New(cfg, append([]unifi.Option{unifi.WithTimeout(timeout)}, opts...)...)
 		},
 		Getenv: getenv,
 		Out:    out,
@@ -76,13 +78,65 @@ type globals struct {
 	json    bool
 	site    string
 	host    string
+	debug   bool
 	timeout time.Duration
 	started bool // set once flag and argument parsing succeeded
 }
 
 func (g *globals) client(ctx context.Context) (*unifi.Client, error) {
-	return g.app.NewClient(ctx, g.getenv, g.timeout)
+	c, err := g.app.NewClient(ctx, g.getenv, g.timeout, g.clientOptions()...)
+	if err == nil && g.debugOn() {
+		g.logConsoleVersion(ctx, c)
+	}
+	return c, err
 }
+
+// clientOptions are the options every client in this run gets.
+func (g *globals) clientOptions() []unifi.Option {
+	opts := []unifi.Option{unifi.WithTimeout(g.timeout)}
+	if g.debugOn() {
+		opts = append(opts, unifi.WithDebug(g.app.Err))
+	}
+	return opts
+}
+
+// logConsoleVersion is --debug's one extra request: the console's version,
+// next to what ufi was built for and tested with.
+func (g *globals) logConsoleVersion(ctx context.Context, c *unifi.Client) {
+	var info struct {
+		ApplicationVersion string `json:"applicationVersion"`
+	}
+	if err := c.Get(ctx, "info", nil, &info); err != nil {
+		_, _ = fmt.Fprintf(g.app.Err, "ufi: debug: console version unavailable: %v\n", err)
+		return
+	}
+	console := sanitize(strings.TrimSpace(info.ApplicationVersion)) // from the network
+	if console == "" {
+		_, _ = fmt.Fprintf(g.app.Err, "ufi: debug: console version unknown (ufi built for %s, tested with %s)\n",
+			unifi.APIVersion, strings.Join(unifi.TestedWith, ", "))
+		return
+	}
+	_, _ = fmt.Fprintf(g.app.Err, "ufi: debug: console runs UniFi Network %s (ufi built for %s, tested with %s)\n",
+		console, unifi.APIVersion, strings.Join(unifi.TestedWith, ", "))
+	if note, _ := unifi.ConsoleVersionNote(console); note != "" {
+		_, _ = fmt.Fprintf(g.app.Err, "ufi: debug: %s\n", note)
+	}
+}
+
+// debugOn reports whether --debug or UFI_DEBUG asks for request logging.
+func (g *globals) debugOn() bool {
+	if g.debug {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(g.getenv(EnvDebug))) {
+	case "", "0", "false", "no", "off":
+		return false
+	}
+	return true
+}
+
+// EnvDebug turns on --debug when set to anything but "", 0, false, no or off.
+const EnvDebug = "UFI_DEBUG"
 
 // getenv reads a setting: a command-line override (--host) first, then
 // the environment.
@@ -167,7 +221,10 @@ func NewRootCmd(app *App) *cobra.Command {
 	return root
 }
 
-const integrationGroup = "integration"
+const (
+	integrationGroup = "integration"
+	setupGroup       = "setup"
+)
 
 func newRoot(app *App) (*cobra.Command, *globals) {
 	g := &globals{app: app}
@@ -201,6 +258,10 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	pf.StringVar(&g.site, "site", "", "site id, name or internal reference (default: the only site)")
 	pf.StringVar(&g.host, "host", "", "console URL, e.g. https://192.168.1.1 (overrides "+unifi.EnvHost+")")
 	pf.DurationVar(&g.timeout, "timeout", 30*time.Second, "per-request timeout")
+	pf.BoolVar(&g.debug, "debug", false, "log each request and the console's version to stderr (or set "+EnvDebug+"=1); never logs the API key")
+
+	root.Version = version.Get().String()
+	root.SetVersionTemplate("{{.Version}}\n")
 
 	root.AddCommand(
 		sitesCmd(g),
@@ -213,16 +274,19 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		listCmd(g),
 		showCmd(g),
 		getCmd(g),
-		configCmd(g),
 	)
 	for _, c := range root.Commands() {
 		c.GroupID = integrationGroup
 	}
+	cfgCmd, verCmd := configCmd(g), versionCmd(g)
+	cfgCmd.GroupID, verCmd.GroupID = setupGroup, setupGroup
+	root.AddCommand(cfgCmd, verCmd)
 	root.AddGroup(
+		&cobra.Group{ID: setupGroup, Title: "Setup commands:"},
 		&cobra.Group{ID: integrationGroup, Title: "Integration API commands:"},
 		&cobra.Group{ID: internalGroup, Title: "Internal API commands (undocumented, may change with any Network release):"},
 	)
-	root.SetHelpCommandGroupID(integrationGroup)
+	root.SetHelpCommandGroupID(setupGroup)
 	root.AddCommand(
 		trafficCmd(g),
 		portsCmd(g),
