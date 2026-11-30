@@ -241,3 +241,25 @@ func TestConfigKeyProgramNotExecutable(t *testing.T) {
 		t.Errorf("code %d\n%s", r.code, r.out)
 	}
 }
+
+// ufi config never reads the key while the host or certificate is wrong,
+// even with --check.
+func TestConfigDoesNotReadKeyForBadSettings(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	runs := filepath.Join(t.TempDir(), "runs")
+	e := map[string]string{unifi.EnvHost: "https://192.0.2.1",
+		unifi.EnvAPIKeyCommand: `/bin/sh -c 'echo run >> "$1"; echo k' sh ` + runs}
+	for _, args := range [][]string{
+		{"--host", srv.Config().Host.String(), "config", "--check"}, // --host without a pin
+		{"config", "--check"}, // IP host without a pin
+	} {
+		r := runEnv(t, e, args...)
+		if r.code != cli.ExitAPI || !strings.Contains(r.out, "not read (fix the settings above first)") {
+			t.Errorf("%v: code %d\n%s", args, r.code, r.out)
+		}
+	}
+	if _, err := os.Stat(runs); err == nil {
+		t.Error("the key command ran although the host or certificate was wrong")
+	}
+}
