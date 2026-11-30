@@ -28,9 +28,10 @@ var (
 
 // Client is a read-only Integration API client.
 type Client struct {
-	base   *url.URL
-	apiKey string
-	http   *http.Client
+	base     *url.URL
+	internal *url.URL // classic network-app API; see internal.go
+	apiKey   string
+	http     *http.Client
 }
 
 // Option configures a Client.
@@ -66,11 +67,13 @@ func New(cfg Config, opts ...Option) (*Client, error) {
 	tr.TLSClientConfig = tlsCfg
 	tr.Proxy = nil // talk to the gateway directly
 
-	base := *cfg.Host
+	base, internal := *cfg.Host, *cfg.Host
 	base.Path = BasePath
+	internal.Path = InternalBasePath
 	return &Client{
-		base:   &base,
-		apiKey: cfg.APIKey,
+		base:     &base,
+		internal: &internal,
+		apiKey:   cfg.APIKey,
 		http: &http.Client{
 			Transport: ReadOnly(tr),
 			Timeout:   o.timeout,
@@ -128,16 +131,37 @@ func (e *APIError) Error() string {
 // "/sites/{id}/devices?limit=5", and splits off any query string. The
 // returned path keeps its percent-encoding.
 func CleanPath(p string) (string, url.Values, error) {
+	return cleanPath(p, BasePath)
+}
+
+// CleanInternalPath is CleanPath for paths relative to InternalBasePath.
+// It keeps a leading "v1/", which means nothing there, and allows only
+// s/<site>/stat/... paths: statistics, not configuration (rest/...), which
+// holds WiFi passphrases and other credentials.
+func CleanInternalPath(p string) (string, url.Values, error) {
+	clean, q, err := cleanPath(p, InternalBasePath)
+	if err != nil {
+		return "", nil, err
+	}
+	if seg := strings.SplitN(clean, "/", 4); len(seg) < 4 || seg[0] != "s" || seg[2] != "stat" {
+		return "", nil, fmt.Errorf("%w %q: only s/<site>/stat/... paths of the internal API are allowed", ErrBadPath, p)
+	}
+	return clean, q, nil
+}
+
+func cleanPath(p, basePath string) (string, url.Values, error) {
 	p = strings.TrimSpace(p)
 	u, err := url.Parse(p)
 	if err != nil {
 		return "", nil, fmt.Errorf("%w %q: %w", ErrBadPath, p, err)
 	}
 	if u.Scheme != "" || u.Host != "" || u.User != nil || strings.HasPrefix(p, "//") {
-		return "", nil, fmt.Errorf("%w %q: give a path relative to %s, not a URL", ErrBadPath, p, BasePath)
+		return "", nil, fmt.Errorf("%w %q: give a path relative to %s, not a URL", ErrBadPath, p, basePath)
 	}
 	path := strings.Trim(u.EscapedPath(), "/")
-	path = strings.TrimPrefix(path, "v1/")
+	if basePath == BasePath {
+		path = strings.TrimPrefix(path, "v1/")
+	}
 	if path == "" {
 		return "", nil, fmt.Errorf("%w: empty path", ErrBadPath)
 	}
@@ -150,7 +174,7 @@ func CleanPath(p string) (string, url.Values, error) {
 			return "", nil, fmt.Errorf("%w %q: '.' and '..' segments are not allowed", ErrBadPath, p)
 		case strings.ContainsAny(dec, "/\\"):
 			// An encoded slash could be decoded by the gateway's proxy and
-			// walk out of the Integration API base.
+			// walk out of the API base.
 			return "", nil, fmt.Errorf("%w %q: encoded '/' or '\\' in a segment", ErrBadPath, p)
 		}
 	}
@@ -160,14 +184,24 @@ func CleanPath(p string) (string, url.Values, error) {
 // GetRaw performs a GET of path (relative to the v1 base) and returns the
 // response body. Non-2xx responses are returned as *APIError.
 func (c *Client) GetRaw(ctx context.Context, path string, query url.Values) ([]byte, error) {
+	return c.get(ctx, c.base, path, query)
+}
+
+// get performs a GET of path relative to base (c.base or c.internal). It is
+// the only place a request is built; every caller shares the GET/HEAD-only
+// transport.
+func (c *Client) get(ctx context.Context, base *url.URL, path string, query url.Values) ([]byte, error) {
 	clean, q, err := CleanPath(path)
+	if base.Path == InternalBasePath {
+		clean, q, err = CleanInternalPath(path)
+	}
 	if err != nil {
 		return nil, err
 	}
 	for k, vs := range query {
 		q[k] = vs
 	}
-	target := c.base.String() + "/" + clean
+	target := base.String() + "/" + clean
 	if len(q) > 0 {
 		target += "?" + q.Encode()
 	}
@@ -190,11 +224,26 @@ func (c *Client) GetRaw(ctx context.Context, path string, query url.Values) ([]b
 		return nil, fmt.Errorf("GET %s: reading body: %w", clean, err)
 	}
 	if int64(len(body)) > maxBody {
-		return nil, fmt.Errorf("GET %s: %w (over %d MiB); use a smaller page size or a filter", clean, ErrResponseTooLarge, maxBody>>20)
+		hint := ""
+		if base.Path == BasePath {
+			hint = "; use a smaller page size or a filter"
+		}
+		return nil, fmt.Errorf("GET %s: %w (over %d MiB)%s", clean, ErrResponseTooLarge, maxBody>>20, hint)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		apiErr := &APIError{Method: http.MethodGet, Path: clean, StatusCode: resp.StatusCode, Body: body}
 		_ = json.Unmarshal(body, apiErr) // best effort; fields stay empty otherwise
+		if apiErr.Code == "" {
+			// The internal API's errors look like {"meta":{"rc":"error","msg":"api.err.X"}}.
+			var classic struct {
+				Meta struct {
+					Msg string `json:"msg"`
+				} `json:"meta"`
+			}
+			if json.Unmarshal(body, &classic) == nil {
+				apiErr.Code = classic.Meta.Msg
+			}
+		}
 		return nil, apiErr
 	}
 	return body, nil

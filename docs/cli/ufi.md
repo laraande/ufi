@@ -60,11 +60,15 @@ ufi [flags]
 * [ufi clients](ufi_clients.md)	 - List connected clients
 * [ufi devices](ufi_devices.md)	 - List adopted devices (gateway, switches, access points)
 * [ufi get](ufi_get.md)	 - GET any Integration API path and print the JSON
+* [ufi health](ufi_health.md)	 - Site health: status and throughput of WAN, internet, LAN, WiFi, VPN
+* [ufi internal-get](ufi_internal-get.md)	 - GET a statistics path (s/{site}/stat/...) of the internal API
 * [ufi list](ufi_list.md)	 - List any resource (networks, firewall policies, WANs, ...)
 * [ufi network-usage](ufi_network-usage.md)	 - Show what uses each network: firewall zone, SSIDs, policies
 * [ufi networks](ufi_networks.md)	 - List networks and VLANs with their subnets
+* [ufi ports](ufi_ports.md)	 - Switch and gateway ports: link, connected clients, traffic, errors
 * [ufi resources](ufi_resources.md)	 - List everything ufi can read
 * [ufi show](ufi_show.md)	 - Show one item in full (device ports and radios, network subnets, ...)
 * [ufi sites](ufi_sites.md)	 - List sites
+* [ufi traffic](ufi_traffic.md)	 - Per-client traffic and the switch port or AP each client is on
 * [ufi wifi](ufi_wifi.md)	 - List WiFi broadcasts (SSIDs) and the network each one uses
 

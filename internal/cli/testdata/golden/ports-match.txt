@@ -1,0 +1,2 @@
+DEVICE          PORT  NAME    LINK  CLIENTS  TX       RX       ERRORS  DROPS  POE
+Switch Flex XG  1     Port 1  100M  lab01    1.0 MiB  2.0 KiB  0       0      

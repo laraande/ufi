@@ -1,0 +1,25 @@
+[
+  {
+    "device": {
+      "mac": "00:00:5e:00:53:11",
+      "model": "USFXG",
+      "name": "Switch Flex XG"
+    },
+    "port": {
+      "enable": true,
+      "name": "Port 1",
+      "port_idx": 1,
+      "rx_bytes": 2048,
+      "speed": 100,
+      "tx_bytes": 1048576,
+      "up": true
+    },
+    "clients": [
+      {
+        "ip": "10.0.4.103",
+        "mac": "00:00:5e:00:53:31",
+        "name": "lab01"
+      }
+    ]
+  }
+]

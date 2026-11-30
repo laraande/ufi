@@ -25,11 +25,34 @@ understand how the network is set up.
 - List responses are paginated: `{offset, limit, count, totalCount, data[]}`,
   with a default limit of 25. Use one generic pager.
 - Site-scoped endpoints take the site UUID (`sites/{id}/...`), not `"default"`.
-- Saved real responses are in `testdata/` (sites, devices, clients).
+- Saved real responses are in `testdata/` (sites, devices, clients). The
+  internal API commands are tested with synthetic data in
+  `internal/cli/internal_test.go` until real scrubbed responses are saved.
 - Target API version: UniFi Network 11.0.97 (41 GET endpoints). The spec is at
   developer.ui.com/network/v11.0.97/openapi.json. List `limit` max is 200.
   `firewall/policies/ordering` requires `sourceFirewallZoneId` and
   `destinationFirewallZoneId`. Network subnets are only in the network detail.
+
+## Internal API (undocumented)
+- ufi is an Integration API tool. The only exception: `traffic`, `ports`,
+  `health` and `internal-get` read the network app's classic API at
+  `$UNIFI_HOST/proxy/network/api/s/<siteRef>/...` (`unifi.InternalBasePath`),
+  because the Integration API has no traffic or port counters.
+- It is undocumented and version-dependent (verified on Network 11.0.104).
+  Keep it out of the `Resources` registry, keep its commands in the
+  "Internal API" help group, and say so in their help text.
+- Same rules as everything else: the `X-API-Key` header, GET only through
+  `readOnlyTransport`, pinned TLS. Never add a username/password login or
+  POST, so `stat/report/*` (history) stays out of reach.
+- Statistics only: `CleanInternalPath` allows just `s/<site>/stat/...`.
+  Never open `rest/`, `get/` or other configuration paths; they return WiFi
+  passphrases and credentials. `GetInternalRaw` redacts secret fields
+  (`x_*`, tokens, passwords, keys) in every response; don't bypass it.
+- Sites are named by `internalReference` (e.g. `default`), not the UUID.
+  Responses are `{meta:{rc,msg}, data:[]}`; `rc != "ok"` is an error.
+- Wired clients use `wired-tx_bytes` etc. and carry `sw_mac`/`sw_port`;
+  wireless clients use `tx_bytes` and carry `ap_mac`/`essid`. `stat/sta` has
+  no client names; take them from the Integration API by MAC.
 
 ## Toolchain
 - Go 1.27 (track the latest stable release; Go supports only the newest two).
@@ -41,11 +64,15 @@ understand how the network is set up.
   GET endpoint. Add new endpoints to the registry, not as ad-hoc calls.
   `TestRegistryCoversSpec` must list every spec GET.
 - `internal/cli`: cobra commands (`sites`, `devices`, `clients`, `networks`,
-  `wifi`, `resources`, `list`, `show`, `get`)
+  `wifi`, `network-usage`, `resources`, `list`, `show`, `get`; internal API:
+  `traffic`, `ports`, `health`, `internal-get` in `internal.go`)
 - `cmd/ufi`: thin `main`
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
   paging, plus synthetic data and error injection
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
+- `skills/ufi/SKILL.md`: Claude Code skill for using ufi (`make skill` links
+  it into `~/.claude/skills`). `allowed-tools` must stay `Bash(ufi *)`, never
+  `op` or `op run`.
 
 ## CLI conventions (Claude Code will use this tool too)
 - Human-readable tables by default; every command takes `--json`.
@@ -60,6 +87,8 @@ understand how the network is set up.
 - Table output is checked by golden files in `internal/cli/testdata/golden`
   (`go test ./internal/cli -update`).
 - `docs/cli` must match the commands (`go run ./internal/tools/gendocs`).
+- Every `ufi ...` in `skills/ufi/SKILL.md` must be a real command, resource
+  and flag (`TestSkillMatchesCommands`). Update the skill with command changes.
 
 ## Tasks
 - `Makefile` wraps the common commands (`make help`). `make check` runs what
@@ -68,7 +97,7 @@ understand how the network is set up.
 ## Definition of done
 - `go test -race ./...` passes, using `httptest.Server` to serve the files in `testdata/`.
 - `golangci-lint run` is clean.
-- `README.md` and `docs/cli` reflect any command changes.
+- `README.md`, `docs/cli` and `skills/ufi/SKILL.md` reflect any command changes.
 - CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
   on every PR. Actions are pinned to commit SHAs. Update the SHA and the
   version comment together.
