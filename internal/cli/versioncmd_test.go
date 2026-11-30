@@ -23,16 +23,23 @@ func TestVersion(t *testing.T) {
 			t.Errorf("%v: code %d\n%s%s", args, r.code, r.out, r.err)
 		}
 	}
-	r := runEnv(t, nil, "version", "--json")
-	var v struct {
-		Version string
-		API     struct {
-			BuiltFor   string   `json:"builtFor"`
-			TestedWith []string `json:"testedWith"`
+	// --json applies to the flag form too, in any order and with a
+	// subcommand (which then does not run).
+	for _, args := range [][]string{{"version", "--json"}, {"--version", "--json"}, {"--json", "-v"}, {"-v", "--json"}, {"devices", "--version", "--json"}} {
+		r := runEnv(t, nil, args...)
+		var v struct {
+			Version string
+			API     struct {
+				BuiltFor   string   `json:"builtFor"`
+				TestedWith []string `json:"testedWith"`
+			}
+		}
+		if err := json.Unmarshal([]byte(r.out), &v); r.code != 0 || err != nil || v.Version == "" || v.API.BuiltFor != unifi.APIVersion || len(v.API.TestedWith) == 0 {
+			t.Errorf("%v: code %d, %v\n%s%s", args, r.code, err, r.out, r.err)
 		}
 	}
-	if err := json.Unmarshal([]byte(r.out), &v); err != nil || v.Version == "" || v.API.BuiltFor != unifi.APIVersion || len(v.API.TestedWith) == 0 {
-		t.Errorf("version --json: %v\n%s", err, r.out)
+	if r := runEnv(t, nil, "sites", "-v"); r.code != 0 || !strings.HasPrefix(r.out, "ufi ") || r.err != "" {
+		t.Errorf("sites -v: code %d\n%s%s", r.code, r.out, r.err)
 	}
 }
 

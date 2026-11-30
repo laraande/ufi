@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"errors"
+
 	"github.com/spf13/cobra"
 
 	"github.com/laraande/ufi/internal/version"
@@ -20,13 +22,19 @@ command with --debug.`,
   ufi --version
   ufi version --json`,
 		Args: cobra.NoArgs,
-		RunE: func(*cobra.Command, []string) error {
-			info := version.Get()
-			if g.json {
-				return printJSON(g.app.Out, info)
-			}
-			_, err := g.app.Out.Write([]byte(info.String() + "\n"))
-			return err
-		},
+		RunE: func(*cobra.Command, []string) error { return printVersion(g) },
 	}
+}
+
+// errVersionShown stops a run after --version printed the version.
+var errVersionShown = errors.New("version shown")
+
+// printVersion is shared by 'ufi version' and --version, so both honor --json.
+func printVersion(g *globals) error {
+	info := version.Get()
+	if g.json {
+		return printJSON(g.app.Out, info)
+	}
+	_, err := g.app.Out.Write([]byte(info.String() + "\n"))
+	return err
 }

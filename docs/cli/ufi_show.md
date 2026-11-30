@@ -38,6 +38,7 @@ ufi show <resource> <id> [sub] [flags]
       --json               print JSON instead of a table
       --site string        site id, name or internal reference (default: the only site)
       --timeout duration   per-request timeout (default 30s)
+  -v, --version            print ufi's version and exit (as JSON with --json)
 ```
 
 ### SEE ALSO

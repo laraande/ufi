@@ -13,7 +13,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/laraande/ufi/internal/unifi"
-	"github.com/laraande/ufi/internal/version"
 )
 
 // Exit codes.
@@ -74,13 +73,14 @@ func usagef(format string, args ...any) error {
 
 // globals are the persistent flags plus per-run state.
 type globals struct {
-	app     *App
-	json    bool
-	site    string
-	host    string
-	debug   bool
-	timeout time.Duration
-	started bool // set once flag and argument parsing succeeded
+	app         *App
+	json        bool
+	site        string
+	host        string
+	debug       bool
+	showVersion bool
+	timeout     time.Duration
+	started     bool // set once flag and argument parsing succeeded
 }
 
 func (g *globals) client(ctx context.Context) (*unifi.Client, error) {
@@ -236,6 +236,12 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		PersistentPreRunE: func(*cobra.Command, []string) error {
+			if g.showVersion {
+				if err := printVersion(g); err != nil {
+					return err
+				}
+				return errVersionShown
+			}
 			if g.host != "" {
 				if _, err := unifi.ParseHost(g.host); err != nil {
 					return usageError{fmt.Errorf("--host: %w", err)}
@@ -260,8 +266,8 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	pf.DurationVar(&g.timeout, "timeout", 30*time.Second, "per-request timeout")
 	pf.BoolVar(&g.debug, "debug", false, "log each request and the console's version to stderr (or set "+EnvDebug+"=1); never logs the API key")
 
-	root.Version = version.Get().String()
-	root.SetVersionTemplate("{{.Version}}\n")
+	// A flag of our own rather than cobra's root.Version, so --json applies.
+	pf.BoolVarP(&g.showVersion, "version", "v", false, "print ufi's version and exit (as JSON with --json)")
 
 	root.AddCommand(
 		sitesCmd(g),
@@ -310,7 +316,7 @@ func Execute(ctx context.Context, app *App, args []string) int {
 	}
 	root.SetArgs(args)
 	err := root.ExecuteContext(ctx)
-	if err == nil {
+	if err == nil || errors.Is(err, errVersionShown) {
 		return ExitOK
 	}
 	_, _ = fmt.Fprintln(app.Err, "ufi: "+err.Error())
