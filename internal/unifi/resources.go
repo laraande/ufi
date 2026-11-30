@@ -45,6 +45,12 @@ type Resource struct {
 // built from (developer.ui.com/network/v11.0.97).
 const APIVersion = "11.0.97"
 
+// TestedWith lists the UniFi Network versions ufi has been checked against
+// live (ufi config --check and the main commands). Add a version only after
+// such a check, never from release notes. README's Compatibility section
+// must list the same versions (TestCompatibilityDocs).
+var TestedWith = []string{"11.0.104"}
+
 const sitePlaceholder = "{siteId}"
 
 // SiteScoped reports whether the resource lives under a site.

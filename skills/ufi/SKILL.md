@@ -96,6 +96,14 @@ e.g. `--filter "state.eq('OFFLINE')"` (strings in single quotes).
 - `ufi show networks <id> references` returns HTTP 500 on Network 11.0.104
   (a gateway bug). Use `ufi network-usage` instead.
 
+## Versions and debugging
+
+- `ufi version` shows ufi's version and the UniFi Network versions it was
+  built for and tested with. Include it when reporting a problem.
+- Add `--debug` to any command to log each request (path, status, time)
+  and the console's UniFi Network version to stderr. It never logs the key.
+  Use it when a command fails or returns something unexpected.
+
 ## Errors
 
 - Exit 1: usage error (bad command, flag, resource, or the site can't be

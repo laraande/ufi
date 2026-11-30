@@ -8,6 +8,9 @@ network is set up: devices, clients, VLANs, SSIDs, firewall zones and policies.
 A few commands also read traffic and port statistics from the network app's
 undocumented internal API (see [Internal API commands](#internal-api-commands)).
 
+ufi is an independent project. It is not affiliated with, endorsed by or
+supported by Ubiquiti Inc. UniFi is a trademark of Ubiquiti Inc.
+
 ## Quickstart
 
 You need Go 1.27 or later, macOS or Linux, and your console's IP address.
@@ -18,6 +21,7 @@ You need Go 1.27 or later, macOS or Linux, and your console's IP address.
 git clone https://github.com/laraande/ufi.git && cd ufi
 make install                        # builds ufi into ~/go/bin
 export PATH="$PATH:$HOME/go/bin"    # if ~/go/bin isn't on your PATH yet
+ufi --version                       # check it's installed
 ```
 
 **2. Get the console's certificate fingerprint**, once, while you're on your
@@ -346,6 +350,30 @@ returns `500 api.unexpected-error` for every network. This is a gateway bug.
 `ufi network-usage` covers the main cases (zones, SSIDs, policies) from
 endpoints that work.
 
+## Compatibility
+
+ufi is built against one version of the UniFi Network Integration API and
+checked live against consoles before a version is listed here:
+
+| | UniFi Network |
+|---|---|
+| Built for (API spec) | 11.0.97 |
+| Tested with | 11.0.104 |
+
+The internal API commands (`traffic`, `ports`, `health`, `internal-get`)
+are verified on 11.0.104 only. `ufi --version` shows the same information,
+and `ufi config --check` warns if your console is older than 11.0.97 or
+runs a different major version. When something misbehaves, run the command
+with `--debug` (or `UFI_DEBUG=1`): it logs each request and the console's
+version to stderr, never the API key.
+
+## Versions and changes
+
+ufi uses [semantic versioning](https://semver.org) with git tags; see
+[CHANGELOG.md](CHANGELOG.md). While the version is 0.x, a change in the
+middle number (0.1 → 0.2) may break commands, flags, `--json` shapes, exit
+codes or `UFI_*` variables; the last number is for new features and fixes.
+
 ## Development
 
 `make help` lists the tasks. Each one is a plain `go` command, so you can run
@@ -373,3 +401,7 @@ them directly too:
   after the API spec. These live in test code. The internal API commands are
   tested the same way, with data shaped after real `stat/sta`, `stat/device`
   and `stat/health` responses.
+
+## License
+
+[MIT](LICENSE).

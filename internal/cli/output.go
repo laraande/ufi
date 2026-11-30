@@ -64,6 +64,27 @@ func sanitize(s string) string {
 	}, s)
 }
 
+// stderrSanitizer replaces terminal controls in everything written through
+// it, keeping line breaks and tabs, so console-sourced text in errors and
+// --debug output cannot inject escape sequences.
+type stderrSanitizer struct{ w io.Writer }
+
+func (s *stderrSanitizer) Write(p []byte) (int, error) {
+	clean := strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' {
+			return r
+		}
+		if unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) || r == utf8.RuneError {
+			return ' '
+		}
+		return r
+	}, string(p))
+	if _, err := io.WriteString(s.w, clean); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}
+
 // truncate shortens s to at most n runes, ending in "..." when it cuts.
 func truncate(s string, n int) string {
 	r := []rune(s)
