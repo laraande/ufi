@@ -8,6 +8,8 @@ hold new features and fixes.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 The first release.
 
 ### Added
@@ -56,3 +58,6 @@ The first release.
 - A Claude Code skill (`make skill`), CLI reference docs in `docs/cli`, and
   CI on Linux and macOS.
 - MIT license. ufi is not affiliated with Ubiquiti.
+
+[Unreleased]: https://github.com/laraande/ufi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/laraande/ufi/releases/tag/v0.1.0
