@@ -55,6 +55,8 @@ understand how the network is set up.
   no client names; take them from the Integration API by MAC.
 
 ## Toolchain
+- Platforms: macOS and Linux. Windows may build but is not tested,
+  documented or packaged.
 - Go 1.27 (track the latest stable release; Go supports only the newest two).
 - golangci-lint v2, config in `.golangci.yml`.
 
@@ -99,6 +101,7 @@ understand how the network is set up.
 - `golangci-lint run` is clean.
 - `README.md`, `docs/cli` and `skills/ufi/SKILL.md` reflect any command changes.
 - CI (`.github/workflows/ci.yml`) runs tidy, vet, race tests, build and lint
-  on every PR. Actions are pinned to commit SHAs. Update the SHA and the
+  on every PR (Linux). The test job also runs on macOS on pushes to main and
+  manual runs. Actions are pinned to commit SHAs. Update the SHA and the
   version comment together.
 - Cloud sessions cannot reach the gateway or 1Password: work from `testdata/` only.
