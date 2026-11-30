@@ -48,6 +48,11 @@ The first release.
 - Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network or
   configuration) and 130 (interrupted).
 - Shell completion for bash, zsh and fish.
+- Prebuilt binaries for macOS on Apple Silicon and Linux (amd64 and arm64),
+  `.deb` packages
+  for Debian, Ubuntu and Raspberry Pi OS, and a Homebrew formula
+  (`brew install laraande/tap/ufi`), built by a release workflow on each
+  version tag.
 - A Claude Code skill (`make skill`), CLI reference docs in `docs/cli`, and
   CI on Linux and macOS.
 - MIT license. ufi is not affiliated with Ubiquiti.

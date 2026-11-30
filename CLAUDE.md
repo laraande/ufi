@@ -88,9 +88,26 @@ understand how the network is set up.
   `ufi config --check` and the main commands against a console running it.
   Never add one from release notes.
 
+## Releasing
+- Pushing a tag vX.Y.Z runs `.github/workflows/release.yml`: tests,
+  GoReleaser (`.goreleaser.yaml`: darwin/arm64, linux/amd64, linux/arm64 archives,
+  `.deb` packages, checksums, a GitHub release whose notes are the
+  CHANGELOG section `## [X.Y.Z]`, which must exist), then
+  `internal/tools/brewformula` writes `Formula/ufi.rb` into
+  `laraande/homebrew-tap` using the `HOMEBREW_TAP_TOKEN` secret.
+- Homebrew uses a formula, not a GoReleaser cask: formulas work on Linux
+  and aren't quarantined, so the unsigned binary runs on macOS.
+- Before tagging: a release PR turns "Unreleased" into
+  `## [X.Y.Z] - YYYY-MM-DD` and adds the link at the bottom. Tags are
+  created by the user, never by Claude unless asked.
+- CI's `release-check` job runs `goreleaser check` and a snapshot build on
+  every PR. GoReleaser's version is pinned in both workflows; update them
+  together.
+
 ## Toolchain
-- Platforms: macOS and Linux. Windows may build but is not tested,
-  documented or packaged.
+- Platforms: macOS on Apple Silicon, and Linux on amd64 and arm64 (e.g. a
+  64-bit Raspberry Pi). Intel Macs and Windows are not built, tested or
+  packaged.
 - Go 1.27 (track the latest stable release; Go supports only the newest two).
 - golangci-lint v2, config in `.golangci.yml`.
 

@@ -1,0 +1,82 @@
+name: Release
+
+# Runs when a version tag (v1.2.3) is pushed. GoReleaser builds the binaries,
+# archives, .deb packages and checksums and publishes the GitHub release with
+# the CHANGELOG section as its notes; then the Homebrew formula in
+# laraande/homebrew-tap is updated.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the GitHub release and upload its assets
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tags, so Go stamps the version into the binary
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            /^## \[/ { p = index($0, "## [" v "]") == 1; next }
+            /^\[[^]]+\]: / { p = 0 }
+            p
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "CHANGELOG.md has no '## [$version]' section" >&2
+            exit 1
+          fi
+
+      - name: tests
+        run: go test -race ./...
+
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.3
+          args: release --clean --release-notes ${{ runner.temp }}/notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: check the built version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          got="$(dist/ufi_linux_amd64_v1/ufi --version | head -1)"
+          echo "$got"
+          case "$got" in "ufi $TAG "*) ;; *) echo "binary reports '$got', want ufi $TAG" >&2; exit 1 ;; esac
+
+      - name: update the Homebrew formula
+        env:
+          TAG: ${{ github.ref_name }}
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }} # fine-grained, contents:write on laraande/homebrew-tap only
+        run: |
+          go run ./internal/tools/brewformula -version "$TAG" -checksums dist/checksums.txt > "$RUNNER_TEMP/ufi.rb"
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/laraande/homebrew-tap.git" "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          mkdir -p Formula
+          cp "$RUNNER_TEMP/ufi.rb" Formula/ufi.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/ufi.rb
+          git commit -m "ufi $TAG"
+          git push

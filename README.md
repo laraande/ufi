@@ -11,20 +11,41 @@ undocumented internal API (see [Internal API commands](#internal-api-commands)).
 ufi is an independent project. It is not affiliated with, endorsed by or
 supported by Ubiquiti Inc. UniFi is a trademark of Ubiquiti Inc.
 
-## Quickstart
+## Install
 
-You need Go 1.27 or later, macOS or Linux, and your console's IP address.
-
-**1. Build and install:**
+**macOS (Apple Silicon) or Linux with Homebrew:**
 
 ```sh
-git clone https://github.com/laraande/ufi.git && cd ufi
-make install                        # builds ufi into ~/go/bin
-export PATH="$PATH:$HOME/go/bin"    # if ~/go/bin isn't on your PATH yet
-ufi --version                       # check it's installed
+brew install laraande/tap/ufi
 ```
 
-**2. Get the console's certificate fingerprint**, once, while you're on your
+**Debian, Ubuntu or Raspberry Pi OS** (64-bit; use `amd64` instead of
+`arm64` on a PC). Pick the current version from the
+[releases page](https://github.com/laraande/ufi/releases):
+
+```sh
+v=0.1.0
+curl -LO "https://github.com/laraande/ufi/releases/download/v$v/ufi_${v}_linux_arm64.deb"
+sudo apt-get install "./ufi_${v}_linux_arm64.deb"   # update: the same with a newer version
+```
+
+**Any other macOS or Linux machine:** download the archive for your system
+from the [releases page](https://github.com/laraande/ufi/releases), check
+it against `checksums.txt`, and put `ufi` on your `PATH`.
+
+**From source** (Go 1.27 or later):
+
+```sh
+go install github.com/laraande/ufi/cmd/ufi@latest    # into ~/go/bin
+```
+
+Check it with `ufi --version`.
+
+## Quickstart
+
+You need ufi [installed](#install) and your console's IP address.
+
+**1. Get the console's certificate fingerprint**, once, while you're on your
 own network. Set `GW` to your console's IP:
 
 ```sh
@@ -34,7 +55,7 @@ openssl s_client -connect $GW:443 </dev/null 2>/dev/null | openssl x509 -noout -
 
 It prints something like `sha256 Fingerprint=C3:1F:…:7B:5D`. Copy that value.
 
-**3. Store an API key.** Create one in UniFi Network (Settings → Control
+**2. Store an API key.** Create one in UniFi Network (Settings → Control
 Plane → Integrations), then save it where ufi can read it. Pick one:
 
 ```sh
@@ -50,9 +71,9 @@ mkdir -p ~/.config/ufi && (umask 077; cat > ~/.config/ufi/api-key)   # paste the
 
 With a password manager, see [step 4 of Setup](#4-ufi_api_key_command-a-command-that-prints-the-api-key).
 
-**4. Add the three settings to `~/.zshrc` or `~/.bashrc`**, with your IP and
+**3. Add the three settings to `~/.zshrc` or `~/.bashrc`**, with your IP and
 the fingerprint you copied pasted in as plain text. Use the key line that
-matches step 3:
+matches step 2:
 
 ```sh
 export UFI_HOST=https://192.168.1.1
@@ -66,7 +87,7 @@ Paste the value, not the `openssl` command: a command in your profile would
 trust whatever certificate the network presents each time a shell starts,
 which defeats the pin.
 
-**5. Check and run** (in a new terminal):
+**4. Check and run** (in a new terminal):
 
 ```sh
 ufi config --check     # every row should say ok
@@ -85,8 +106,9 @@ writes, and tests prove that POST, PUT, PATCH and DELETE are refused.
 
 ## Setup
 
-The [Quickstart](#quickstart) in detail. ufi runs on macOS and Linux
-(Windows may work but is not tested). It needs three environment variables:
+The [Quickstart](#quickstart) in detail. ufi runs on macOS on Apple
+Silicon and on Linux (amd64 and arm64); Intel Macs and Windows are not
+supported. It needs three environment variables:
 
 | Variable | What it is | Example |
 |---|---|---|
@@ -99,13 +121,8 @@ the result.
 
 ### 1. Install ufi
 
-Requires Go 1.27 or later. From this repository:
-
-```sh
-make install    # or: go install ./cmd/ufi; puts ufi in ~/go/bin
-```
-
-Make sure `~/go/bin` is on your `PATH`.
+See [Install](#install): Homebrew, a `.deb` for Debian and Raspberry Pi OS,
+a release archive, or `go install`.
 
 ### 2. `UFI_HOST`: the console's address
 

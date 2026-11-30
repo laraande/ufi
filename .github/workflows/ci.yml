@@ -57,6 +57,40 @@ jobs:
           grep -E 'API KEY +systemd credential ufi-api-key: .* +ok$' "$RUNNER_TEMP/config.txt"
           ! grep -q ci-test-key "$RUNNER_TEMP/config.txt"
 
+  release-check:
+    # The release config must keep working: a snapshot build of every
+    # archive and .deb, without publishing anything.
+    name: release-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.3
+          args: check
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: v2.20.3
+          args: release --snapshot --clean --skip=publish
+      - name: artifacts and formula
+        run: |
+          ls dist/*.tar.gz dist/*.deb dist/checksums.txt
+          for a in darwin_arm64 linux_amd64 linux_arm64; do ls dist/ufi_*_"$a".tar.gz >/dev/null; done
+          if ls dist/ufi_*_darwin_amd64.tar.gz 2>/dev/null; then echo "Intel Mac build should not exist" >&2; exit 1; fi
+          ls dist/ufi_*_linux_arm64.deb dist/ufi_*_linux_amd64.deb >/dev/null
+          dist/ufi_linux_amd64_v1/ufi --version
+          version="$(ls dist/ufi_*_linux_amd64.tar.gz | sed -E 's|dist/ufi_(.*)_linux_amd64.tar.gz|\1|')"
+          go run ./internal/tools/brewformula -version "$version" -checksums dist/checksums.txt | ruby -c
+
   lint:
     name: lint
     runs-on: ubuntu-latest
