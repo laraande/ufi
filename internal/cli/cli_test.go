@@ -31,7 +31,7 @@ func run(t *testing.T, srv *unifitest.Server, args ...string) result {
 	t.Helper()
 	var out, errb bytes.Buffer
 	app := &cli.App{
-		NewClient: func(context.Context, time.Duration) (*unifi.Client, error) {
+		NewClient: func(context.Context, func(string) string, time.Duration) (*unifi.Client, error) {
 			if srv == nil {
 				return nil, unifi.ErrMissingHost
 			}

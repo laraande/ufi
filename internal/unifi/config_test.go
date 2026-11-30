@@ -45,8 +45,9 @@ func TestConfigFrom(t *testing.T) {
 		{"host with path", with(unifi.EnvHost, "https://10.0.0.1/proxy"), unifi.ErrBadHost, ""},
 		{"missing key", with(unifi.EnvAPIKey, " "), unifi.ErrMissingKey, "UNIFI_API_KEY_COMMAND"},
 		{"two key sources", with(unifi.EnvAPIKeyFile, "/k"), unifi.ErrKeyConflict, "UNIFI_API_KEY and UNIFI_API_KEY_FILE"},
-		{"missing fingerprint", with(unifi.EnvCertSHA256, ""), unifi.ErrMissingFingerprint,
-			"openssl s_client -connect 10.0.0.1:443"},
+		{"IP host needs a pin or CA file", with(unifi.EnvCertSHA256, ""), unifi.ErrMissingFingerprint, "openssl s_client -connect 10.0.0.1:443"},
+		{"named host without pin: system CAs", map[string]string{unifi.EnvHost: "https://unifi.example.com", unifi.EnvAPIKey: "k"}, nil, ""},
+		{"fingerprint and CA file", with(unifi.EnvCAFile, "/ca.pem"), unifi.ErrTLSConflict, "unset one"},
 		{"bad fingerprint", with(unifi.EnvCertSHA256, "abcd"), unifi.ErrBadFingerprint, ""},
 	}
 	for _, tt := range tests {
@@ -57,7 +58,8 @@ func TestConfigFrom(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if cfg.Host.Scheme != "https" || cfg.APIKey != "k" || len(cfg.CertSHA256) != 32 {
+				wantPin := tt.env[unifi.EnvCertSHA256] != ""
+				if cfg.Host.Scheme != "https" || cfg.APIKey != "k" || (len(cfg.CertSHA256) == 32) != wantPin || cfg.RootCAs != nil {
 					t.Fatalf("cfg = %+v", cfg)
 				}
 				return

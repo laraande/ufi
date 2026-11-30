@@ -8,9 +8,11 @@ package unifi
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strings"
@@ -21,6 +23,9 @@ const (
 	EnvHost       = "UNIFI_HOST"
 	EnvAPIKey     = "UNIFI_API_KEY" //nolint:gosec // variable name, not a credential
 	EnvCertSHA256 = "UNIFI_CERT_SHA256"
+	// EnvCAFile names a PEM file of CA certificates to trust instead of the
+	// system's, for a console with a certificate from a private CA.
+	EnvCAFile = "UNIFI_CA_FILE"
 )
 
 // Configuration errors. They are wrapped with more detail, so compare with
@@ -31,6 +36,8 @@ var (
 	ErrMissingFingerprint = errors.New(EnvCertSHA256 + " is not set")
 	ErrBadHost            = errors.New(EnvHost + " is invalid")
 	ErrBadFingerprint     = errors.New(EnvCertSHA256 + " is invalid")
+	ErrBadCAFile          = errors.New(EnvCAFile + " is invalid")
+	ErrTLSConflict        = errors.New(EnvCertSHA256 + " and " + EnvCAFile + " are both set")
 )
 
 // Config holds what is needed to reach a console.
@@ -39,8 +46,38 @@ type Config struct {
 	Host *url.URL
 	// APIKey is sent in the X-API-Key header.
 	APIKey string
-	// CertSHA256 is the SHA-256 digest of the console's leaf certificate (DER).
+	// CertSHA256, if set, pins the console's leaf certificate by the
+	// SHA-256 digest of its DER encoding; nothing else is trusted.
 	CertSHA256 []byte
+	// RootCAs, if set and there is no pin, replaces the system's trusted
+	// CAs. With neither, the certificate must verify against the system's.
+	RootCAs *x509.CertPool
+	// CAFile is where RootCAs came from, for display.
+	CAFile string
+}
+
+// TLSMode describes how the console's certificate is checked.
+func (c Config) TLSMode() string {
+	switch {
+	case c.CertSHA256 != nil:
+		return "pinned " + ColonHex(c.CertSHA256)
+	case c.RootCAs != nil:
+		return "CAs from " + c.CAFile
+	}
+	return "system CAs"
+}
+
+// ColonHex formats b as lower-case hex pairs separated by colons.
+func ColonHex(b []byte) string {
+	h := hex.EncodeToString(b)
+	var s strings.Builder
+	for i := 0; i < len(h); i += 2 {
+		if i > 0 {
+			s.WriteByte(':')
+		}
+		s.WriteString(h[i : i+2])
+	}
+	return s.String()
 }
 
 // ConfigFromEnv reads the configuration from the process environment.
@@ -69,11 +106,60 @@ func Settings(getenv func(string) string) (Config, KeySource, error) {
 		return cfg, KeySource{}, err
 	}
 	cfg.Host = host
-	if cfg.CertSHA256, err = FingerprintFrom(getenv, host); err != nil {
+	if err := TLSFrom(getenv, &cfg); err != nil {
 		return cfg, KeySource{}, err
 	}
 	src, err := ResolveKeySource(getenv)
 	return cfg, src, err
+}
+
+// TLSFrom reads how to check the console's certificate into cfg: a pin
+// (UNIFI_CERT_SHA256), a CA file (UNIFI_CA_FILE), or neither, which means
+// the system's CAs. Setting both is an error.
+func TLSFrom(getenv func(string) string, cfg *Config) error {
+	rawFP := strings.TrimSpace(getenv(EnvCertSHA256))
+	caFile := strings.TrimSpace(getenv(EnvCAFile))
+	switch {
+	case rawFP != "" && caFile != "":
+		return fmt.Errorf("%w; a pin trusts exactly one certificate and a CA file trusts what it signs: unset one", ErrTLSConflict)
+	case rawFP != "":
+		fp, err := ParseFingerprint(rawFP)
+		if err != nil {
+			return err
+		}
+		cfg.CertSHA256 = fp
+	case caFile != "":
+		pool, err := LoadCAFile(caFile)
+		if err != nil {
+			return err
+		}
+		cfg.RootCAs, cfg.CAFile = pool, caFile
+	case cfg.Host != nil && net.ParseIP(cfg.Host.Hostname()) != nil:
+		// Public CAs don't issue certificates for (private) IP addresses,
+		// so system CAs can never verify an IP host. This is almost
+		// always a forgotten pin: say so now, before any key prompt.
+		return fmt.Errorf(`%w; a console reached by IP address needs its certificate pinned:
+
+  %s
+
+and set %s to the hex value (colons are fine). For a CA-signed
+certificate, set %s to the name on the certificate instead, or %s for
+a private CA`, ErrMissingFingerprint, FingerprintCommand(cfg.Host), EnvCertSHA256, EnvHost, EnvCAFile)
+	}
+	return nil
+}
+
+// LoadCAFile reads PEM CA certificates. The file must hold at least one.
+func LoadCAFile(path string) (*x509.CertPool, error) {
+	b, err := os.ReadFile(path) //nolint:gosec // path comes from the user's own environment
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrBadCAFile, err)
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(b) {
+		return nil, fmt.Errorf("%w: no PEM certificates in %s", ErrBadCAFile, path)
+	}
+	return pool, nil
 }
 
 // HostFrom reads and validates UNIFI_HOST.
@@ -83,17 +169,6 @@ func HostFrom(getenv func(string) string) (*url.URL, error) {
 		return nil, fmt.Errorf("%w (example: https://192.168.1.1)", ErrMissingHost)
 	}
 	return ParseHost(rawHost)
-}
-
-// FingerprintFrom reads and validates UNIFI_CERT_SHA256. host, if known,
-// makes the hint for a missing value a ready-to-run command.
-func FingerprintFrom(getenv func(string) string, host *url.URL) ([]byte, error) {
-	rawFP := strings.TrimSpace(getenv(EnvCertSHA256))
-	if rawFP == "" {
-		return nil, fmt.Errorf("%w; get the gateway's certificate fingerprint with:\n\n  %s\n\nand set %s to the hex value (colons are fine)",
-			ErrMissingFingerprint, FingerprintCommand(host), EnvCertSHA256)
-	}
-	return ParseFingerprint(rawFP)
 }
 
 // ParseHost validates an https URL with no path beyond "/".

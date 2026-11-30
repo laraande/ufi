@@ -100,8 +100,12 @@ func TestConfigCommandProblems(t *testing.T) {
 			unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: strings.Repeat("ab", 32),
 			unifi.EnvAPIKey: "k", unifi.EnvAPIKeyCommand: "x",
 		}, []string{"UNIFI_API_KEY and UNIFI_API_KEY_COMMAND"}},
-		{"check skips gateway", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvAPIKey: "k"},
-			[]string{"UNIFI_CERT_SHA256 is not set", "skipped"}},
+		{"check skips gateway", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: "abcd", unifi.EnvAPIKey: "k"},
+			[]string{"UNIFI_CERT_SHA256 is invalid", "skipped"}},
+		{"pin and CA file", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCertSHA256: strings.Repeat("ab", 32),
+			unifi.EnvCAFile: "/ca.pem", unifi.EnvAPIKey: "k"}, []string{"are both set", "skipped"}},
+		{"bad CA file", map[string]string{unifi.EnvHost: "https://192.0.2.1", unifi.EnvCAFile: "/nonexistent.pem", unifi.EnvAPIKey: "k"},
+			[]string{"UNIFI_CA_FILE is invalid", "skipped"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -165,5 +169,79 @@ func TestEnvExampleIsComplete(t *testing.T) {
 	}
 	if _, err := unifi.ResolveKeySource(func(k string) string { return vars[k] }); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestCertificateModes(t *testing.T) {
+	t.Parallel()
+	srv := unifitest.New(t)
+	srv.SetObject("info", map[string]any{"applicationVersion": "11.0.104"})
+	host := srv.Config().Host.String()
+	key := map[string]string{unifi.EnvAPIKey: unifitest.APIKey}
+	with := func(extra map[string]string) map[string]string {
+		m := map[string]string{unifi.EnvAPIKey: unifitest.APIKey}
+		for k, v := range extra {
+			m[k] = v
+		}
+		return m
+	}
+
+	// Both a pin and a CA file: the row names both.
+	r := runEnv(t, with(map[string]string{unifi.EnvHost: host, unifi.EnvCertSHA256: strings.Repeat("ab", 32), unifi.EnvCAFile: "/x.pem"}), "config")
+	if r.code != cli.ExitAPI || !strings.Contains(r.out, "UNIFI_CERT_SHA256 and UNIFI_CA_FILE=/x.pem") {
+		t.Errorf("conflict: code %d\n%s", r.code, r.out)
+	}
+
+	// A CA file: standard verification against it.
+	ca := srv.CAFile(t)
+	r = runEnv(t, with(map[string]string{unifi.EnvHost: host, unifi.EnvCAFile: ca}), "config", "--check")
+	if r.code != 0 || !strings.Contains(r.out, "CAs from "+ca) || !strings.Contains(r.out, "GET info") {
+		t.Errorf("CA file: code %d\n%s%s", r.code, r.out, r.err)
+	}
+
+	// Neither, with a host name: the system's CAs, which don't trust the
+	// test server. The error says how to fix it, and nothing suggests
+	// skipping verification.
+	named := "https://localhost:" + srv.Config().Host.Port()
+	r = runEnv(t, with(map[string]string{unifi.EnvHost: named}), "sites")
+	if r.code != cli.ExitAPI || !strings.Contains(r.err, "not trusted") || !strings.Contains(r.err, unifi.EnvCertSHA256) {
+		t.Errorf("system CAs: code %d\n%s", r.code, r.err)
+	}
+	r = runEnv(t, with(map[string]string{unifi.EnvHost: named}), "config")
+	if r.code != 0 || !strings.Contains(r.out, "system CAs") {
+		t.Errorf("config, system CAs: code %d\n%s%s", r.code, r.out, r.err)
+	}
+
+	// Neither, with an IP host: a forgotten pin, reported before the key
+	// command runs (no needless secrets prompt).
+	runs := filepath.Join(t.TempDir(), "runs")
+	ipEnv := map[string]string{unifi.EnvHost: host,
+		unifi.EnvAPIKeyCommand: `/bin/sh -c 'echo run >> "$1"; echo k' sh ` + runs}
+	for _, args := range [][]string{{"sites"}, {"config"}} {
+		r = runEnv(t, ipEnv, args...)
+		if r.code != cli.ExitAPI || !strings.Contains(r.out+r.err, "UNIFI_CERT_SHA256 is not set") {
+			t.Errorf("%v, IP without pin: code %d\n%s%s", args, r.code, r.out, r.err)
+		}
+	}
+	if _, err := os.Stat(runs); err == nil {
+		t.Error("the key command ran although the certificate setting was missing")
+	}
+
+	// --host overrides UNIFI_HOST, for every command and in ufi config.
+	e := serverEnv(srv)
+	for k, v := range key {
+		e[k] = v
+	}
+	e[unifi.EnvHost] = "https://192.0.2.1" // unreachable: must not be used
+	r = runEnv(t, e, "--host", host, "sites")
+	if r.code != 0 {
+		t.Errorf("--host: code %d: %s", r.code, r.err)
+	}
+	r = runEnv(t, e, "config", "--host", host)
+	if r.code != 0 || !strings.Contains(r.out, host+" (--host)") || strings.Contains(r.out, "192.0.2.1") {
+		t.Errorf("config --host: code %d\n%s", r.code, r.out)
+	}
+	if r := runEnv(t, e, "--host", "http://"+srv.Config().Host.Host, "sites"); r.code != cli.ExitUsage || !strings.Contains(r.err, "--host:") {
+		t.Errorf("--host http: code %d: %s", r.code, r.err)
 	}
 }
