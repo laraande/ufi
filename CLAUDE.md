@@ -90,7 +90,7 @@ understand how the network is set up.
 
 ## Releasing
 - Pushing a tag vX.Y.Z runs `.github/workflows/release.yml`: tests,
-  GoReleaser (`.goreleaser.yaml`: darwin/linux × amd64/arm64 archives,
+  GoReleaser (`.goreleaser.yaml`: darwin/arm64, linux/amd64, linux/arm64 archives,
   `.deb` packages, checksums, a GitHub release whose notes are the
   CHANGELOG section `## [X.Y.Z]`, which must exist), then
   `internal/tools/brewformula` writes `Formula/ufi.rb` into
@@ -105,8 +105,9 @@ understand how the network is set up.
   together.
 
 ## Toolchain
-- Platforms: macOS and Linux. Windows may build but is not tested,
-  documented or packaged.
+- Platforms: macOS on Apple Silicon, and Linux on amd64 and arm64 (e.g. a
+  64-bit Raspberry Pi). Intel Macs and Windows are not built, tested or
+  packaged.
 - Go 1.27 (track the latest stable release; Go supports only the newest two).
 - golangci-lint v2, config in `.golangci.yml`.
 

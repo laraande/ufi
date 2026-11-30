@@ -13,7 +13,7 @@ supported by Ubiquiti Inc. UniFi is a trademark of Ubiquiti Inc.
 
 ## Install
 
-**macOS or Linux with Homebrew:**
+**macOS (Apple Silicon) or Linux with Homebrew:**
 
 ```sh
 brew install laraande/tap/ufi
@@ -106,8 +106,9 @@ writes, and tests prove that POST, PUT, PATCH and DELETE are refused.
 
 ## Setup
 
-The [Quickstart](#quickstart) in detail. ufi runs on macOS and Linux
-(Windows may work but is not tested). It needs three environment variables:
+The [Quickstart](#quickstart) in detail. ufi runs on macOS on Apple
+Silicon and on Linux (amd64 and arm64); Intel Macs and Windows are not
+supported. It needs three environment variables:
 
 | Variable | What it is | Example |
 |---|---|---|

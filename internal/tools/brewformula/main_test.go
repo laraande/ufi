@@ -35,6 +35,7 @@ func TestRender(t *testing.T) {
 		`url "https://github.com/laraande/ufi/releases/download/v0.1.0/ufi_0.1.0_linux_amd64.tar.gz"`,
 		fmt.Sprintf(`sha256 "%064x"`, 1),
 		"on_macos do", "on_linux do", "on_arm do", "on_intel do",
+		"depends_on arch: :arm64",
 		`bin.install "ufi"`,
 		`assert_match "ufi v#{version}"`,
 	} {
@@ -42,8 +43,8 @@ func TestRender(t *testing.T) {
 			t.Errorf("formula lacks %q:\n%s", want, f)
 		}
 	}
-	if strings.Count(f, "url ") != 4 || strings.Contains(f, ".deb") {
-		t.Errorf("want exactly the 4 archives:\n%s", f)
+	if strings.Count(f, "url ") != 3 || strings.Contains(f, ".deb") || strings.Contains(f, "darwin_amd64") {
+		t.Errorf("want exactly the 3 archives (no Intel Mac):\n%s", f)
 	}
 	// Valid Ruby, when ruby is available.
 	if ruby, err := exec.LookPath("ruby"); err == nil {

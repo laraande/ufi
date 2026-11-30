@@ -1,6 +1,7 @@
 // Command brewformula writes the Homebrew formula for a ufi release, for the
 // tap github.com/laraande/homebrew-tap. It reads GoReleaser's checksums.txt
-// and installs the prebuilt binaries (macOS and Linux, amd64 and arm64).
+// and installs the prebuilt binaries: macOS on Apple Silicon (Intel Macs
+// are not supported), Linux on amd64 and arm64.
 //
 // A formula, not a cask: formulas work on Linux too, and Homebrew does not
 // quarantine their downloads, so the unsigned binary runs on macOS.
@@ -30,7 +31,6 @@ var (
 // platforms are the archives the formula installs, by Homebrew condition.
 var platforms = []struct{ OS, Arch, OnOS, OnArch string }{
 	{"darwin", "arm64", "on_macos", "on_arm"},
-	{"darwin", "amd64", "on_macos", "on_intel"},
 	{"linux", "arm64", "on_linux", "on_arm"},
 	{"linux", "amd64", "on_linux", "on_intel"},
 }
@@ -42,7 +42,8 @@ class Ufi < Formula
   version "{{.Version}}"
   license "MIT"
 {{range .OSes}}
-  {{.On}} do{{range .Archs}}
+  {{.On}} do{{if eq .On "on_macos"}}
+    depends_on arch: :arm64 # Apple Silicon only{{end}}{{range .Archs}}
     {{.On}} do
       url "{{.URL}}"
       sha256 "{{.SHA}}"

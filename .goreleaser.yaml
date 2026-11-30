@@ -16,6 +16,9 @@ builds:
       - CGO_ENABLED=0
     goos: [darwin, linux]
     goarch: [amd64, arm64]
+    ignore:
+      - goos: darwin # Apple Silicon only; Intel Macs are not supported
+        goarch: amd64
     flags: [-trimpath]
     ldflags: [-s -w]
     mod_timestamp: "{{ .CommitTimestamp }}"
