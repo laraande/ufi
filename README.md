@@ -213,11 +213,6 @@ UFI_API_KEY_FILE=/run/secrets/ufi-api-key \
 
 (or `UFI_API_KEY="$SECRET_FROM_CI"` instead of the file).
 
-**A wrapper that injects secrets**, e.g. 1Password's `op run`: copy
-`.env.example.tpl` to `.env.tpl` (gitignored),
-fill in `UFI_HOST`, `UFI_CERT_SHA256` and `UFI_API_KEY=op://<vault>/<item>/credential`,
-and run `op run --env-file=.env.tpl -- ufi devices`.
-
 **A systemd service** (e.g. on a Raspberry Pi): encrypt the key once, then
 load it as a credential. systemd decrypts it into a private file that only
 that service can read, and ufi finds it there:
@@ -415,7 +410,7 @@ them directly too:
 | `make docs` | `go run ./internal/tools/gendocs` | Regenerate `docs/cli` after changing commands |
 | `make golden` | `go test ./internal/cli -update` | Accept changed table output (golden files) |
 | `make build` | `go build -o ufi ./cmd/ufi` | Build `./ufi` (gitignored) |
-| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway with your exported settings |
+| `make run ARGS=...` | `go run ./cmd/ufi ...` | Run against the gateway with your exported `UFI_*` settings |
 
 - `testdata/*.json` are scrubbed real responses. To refresh them, save real
   responses to `testdata/raw/` (gitignored) and run

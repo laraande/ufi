@@ -48,7 +48,7 @@ func TestResolveKeySource(t *testing.T) {
 			"UFI_API_KEY and UFI_API_KEY_FILE and UFI_API_KEY_COMMAND"},
 		{"bad timeout", map[string]string{unifi.EnvAPIKeyCommand: "x", unifi.EnvAPIKeyCommandTimeout: "soon"}, "", unifi.ErrKeySource, "positive duration"},
 		{"zero timeout", map[string]string{unifi.EnvAPIKeyCommand: "x", unifi.EnvAPIKeyCommandTimeout: "0s"}, "", unifi.ErrKeySource, ""},
-		{"unterminated quote", map[string]string{unifi.EnvAPIKeyCommand: `op read "x`}, "", unifi.ErrKeySource, "unterminated"},
+		{"unterminated quote", map[string]string{unifi.EnvAPIKeyCommand: `secrets-agent get "x`}, "", unifi.ErrKeySource, "unterminated"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -72,7 +72,7 @@ func TestSplitWords(t *testing.T) {
 		in   string
 		want []string
 	}{
-		{"op read op://v/i/credential", []string{"op", "read", "op://v/i/credential"}},
+		{"secrets-agent get vault://home/unifi", []string{"secrets-agent", "get", "vault://home/unifi"}},
 		{`  a   b  `, []string{"a", "b"}},
 		{`a "b c" 'd e'`, []string{"a", "b c", "d e"}},
 		{`a "x\"y" "p\\q" "\n"`, []string{"a", `x"y`, `p\q`, `\n`}},

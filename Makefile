@@ -1,7 +1,5 @@
 # Common tasks. CI runs the same go commands directly (.github/workflows/ci.yml).
 
-ENV_FILE ?= .env.tpl
-
 .PHONY: help build install skill test lint docs golden tidy check run
 
 help: ## Show this help
@@ -41,9 +39,5 @@ check: tidy test lint ## Everything CI checks
 	go build -o /dev/null ./cmd/ufi
 	git diff --exit-code go.mod go.sum
 
-run: ## Run against the gateway: make run ARGS="devices --json"
-	@if [ -f "$(ENV_FILE)" ] && command -v op >/dev/null 2>&1; then \
-		op run --env-file=$(ENV_FILE) -- go run ./cmd/ufi $(ARGS); \
-	else \
-		go run ./cmd/ufi $(ARGS); \
-	fi
+run: ## Run against the gateway with your UFI_* settings: make run ARGS="devices --json"
+	go run ./cmd/ufi $(ARGS)

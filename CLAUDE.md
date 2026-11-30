@@ -15,11 +15,10 @@ understand how the network is set up.
   caches the key, and never prints or logs it, nor a key command's output.
   The key is fetched only by commands that call the gateway, after the host
   and fingerprint are valid. Docs and examples stay neutral about the
-  secrets tool; 1Password is one example, never a requirement. The
-  maintainer runs locally with
-  `op run --env-file=.env.tpl -- go run ./cmd/ufi <cmd>` (or `make run`);
-  `.env.tpl` holds secrets only as `op://` references; non-secret values
-  (`UFI_HOST`, `UFI_CERT_SHA256`) may be literals.
+  secrets tool and recommend `UFI_API_KEY_COMMAND`; don't add env-file or
+  wrapper (e.g. `op run`) setups. Settings come from `UFI_*` exports in the
+  shell profile (`ufi config` shows them); run locally with
+  `go run ./cmd/ufi <cmd>` or `make run ARGS=...`.
 - **TLS:** the certificate is always verified, one of two ways
   (`internal/unifi/tls.go`):
   - **Pinned** (`UFI_CERT_SHA256`, for the console's self-signed default):
@@ -109,7 +108,7 @@ understand how the network is set up.
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
 - `skills/ufi/SKILL.md`: Claude Code skill for using ufi (`make skill` links
   it into `~/.claude/skills`). `allowed-tools` must stay `Bash(ufi *)`, never
-  `op` or `op run`.
+  the secrets tool itself.
 
 ## CLI conventions (Claude Code will use this tool too)
 - Human-readable tables by default; every command takes `--json`: the API's
