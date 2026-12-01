@@ -47,11 +47,12 @@ would otherwise stay behind and keep pre-approving whatever `ufi` is on
 your `PATH`.
 
 ```sh
-ufi skill uninstall
+ufi skill uninstall --agent all
 brew uninstall ufi                 # or: sudo apt-get remove ufi
 ```
 
-If ufi is already gone, remove the skill by hand: `rm -r ~/.claude/skills/ufi`.
+If ufi is already gone, remove the skill by hand, e.g.
+`rm -r ~/.claude/skills/ufi ~/.codex/skills/ufi ~/.agents/skills/ufi`.
 
 ## Quickstart
 
@@ -293,19 +294,30 @@ console. It needs `UFI_CERT_SHA256` or `UFI_CA_FILE`: with only the system's
 CAs, any host with a public certificate would pass verification and receive
 the API key.
 
-## Using ufi from Claude Code
+## Using ufi from Claude Code, Codex and other agents
 
-ufi carries a Claude Code skill that tells Claude when to use ufi and how.
-It's built into the binary, so it always matches the ufi you installed:
+ufi carries an agent skill that tells an AI agent when to use ufi and how,
+in the open [Agent Skills](https://agentskills.io) format. It's built into
+the binary, so it always matches the ufi you installed:
 
 ```sh
-ufi skill install     # writes ~/.claude/skills/ufi/SKILL.md; run again after upgrading ufi
-ufi skill             # just print it, e.g. for another agent
-ufi skill uninstall
+ufi skill install                  # Claude Code: ~/.claude/skills/ufi/SKILL.md
+ufi skill install --agent codex    # Codex: ~/.codex/skills (or $CODEX_HOME/skills)
+ufi skill install --agent agents   # vendor-neutral ~/.agents/skills, read by several agents
+ufi skill install --agent all      # all three
+ufi skill install --dir <skills dir>   # any other agent
+ufi skill                          # just print it
 ```
 
-The skill allows `ufi` commands without a permission prompt while it is
-loaded. ufi never changes your network and only sends the API key to your
+Run it again after upgrading ufi; `ufi config` shows when an installed copy
+is outdated. Before uninstalling ufi, run `ufi skill uninstall` with the
+same `--agent` (or `--agent all`).
+
+In Claude Code, the skill allows `ufi` commands without a permission prompt
+while it is loaded (`allowed-tools: Bash(ufi *)`). Codex and other agents
+may ignore that line and ask as usual; allow `ufi` in their own approval
+settings if you want, and make sure their sandbox lets ufi reach your
+console on the network. ufi never changes your network and only sends the API key to your
 configured console. Its only local writes are this skill file, and
 `ufi skill install` and `uninstall` only ever replace or remove ufi's own
 skill (they refuse anything else, and the skill tells Claude never to run
@@ -313,7 +325,6 @@ them). A hand-edited copy of the skill is overwritten by the next install.
 `ufi config` shows whether the installed skill matches your ufi. Never allow your secrets tool
 itself (`pass`, `bw`, ...): that would let any command get your secrets.
 The skill follows the open [Agent Skills](https://agentskills.io) format;
-`ufi skill install --dir <skills dir>` installs it for other agents.
 
 Working on ufi itself? `make skill` symlinks the repo's `skills/ufi` into
 `~/.claude/skills` instead, so edits apply at once; `ufi skill install`

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -17,91 +18,200 @@ import (
 
 const skillName = "ufi"
 
+// agentSkillDirs are the personal skills directories ufi knows, by
+// --agent name. Claude Code is the default; "agents" is the emerging
+// vendor-neutral location for Agent Skills (agentskills.io).
+var agentSkillDirs = []struct {
+	Name, Label, EnvVar, Default string
+}{
+	{"claude", "Claude Code", "CLAUDE_CONFIG_DIR", ".claude"},
+	{"codex", "Codex", "CODEX_HOME", ".codex"},
+	{"agents", "agents (vendor-neutral)", "", ".agents"},
+}
+
+// skillTarget is where one install or uninstall acts.
+type skillTarget struct{ Label, Dir string }
+
+// skillTargets resolves --agent (a comma list, or "all") and --dir.
+func skillTargets(agents, dir string, dirSet, agentSet bool, getenv func(string) string) ([]skillTarget, error) {
+	if dirSet && agentSet {
+		return nil, usagef("use --agent or --dir, not both")
+	}
+	if dirSet {
+		d, err := skillDir(dir, getenv)
+		return []skillTarget{{"the agent", d}}, err
+	}
+	var names []string
+	for _, n := range strings.Split(agents, ",") {
+		if n = strings.TrimSpace(strings.ToLower(n)); n == "all" {
+			names = nil
+			for _, a := range agentSkillDirs {
+				names = append(names, a.Name)
+			}
+			break
+		} else if n != "" {
+			names = append(names, n)
+		}
+	}
+	var out []skillTarget
+	for _, n := range names {
+		d, label, err := agentDir(n, getenv)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, skillTarget{label, d})
+	}
+	return out, nil
+}
+
+// agentDir is <skills dir>/ufi for a known agent.
+func agentDir(name string, getenv func(string) string) (dir, label string, err error) {
+	for _, a := range agentSkillDirs {
+		if a.Name != name {
+			continue
+		}
+		base := ""
+		if a.EnvVar != "" {
+			base = getenv(a.EnvVar)
+		}
+		if base == "" {
+			home := getenv("HOME")
+			if home == "" {
+				return "", "", fmt.Errorf("cannot find your home directory (HOME is not set); use --dir")
+			}
+			base = filepath.Join(home, a.Default)
+		}
+		d, err := skillDir(filepath.Join(base, "skills"), getenv)
+		return d, a.Label, err
+	}
+	known := make([]string, 0, len(agentSkillDirs))
+	for _, a := range agentSkillDirs {
+		known = append(known, a.Name)
+	}
+	return "", "", usagef("unknown agent %q; use %s or all (or --dir)", name, strings.Join(known, ", "))
+}
+
 func skillCmd(g *globals) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "skill",
-		Short: "Print or install the Claude Code skill for this version of ufi",
-		Long: `Print the agent skill that teaches Claude Code (or another agent that reads
-the Agent Skills format, agentskills.io) how to use ufi. It is built into
-this binary, so it always matches the commands of the installed ufi.
+		Short: "Print or install the agent skill for this version of ufi",
+		Long: `Print the agent skill that teaches Claude Code, Codex or another agent that
+reads the Agent Skills format (agentskills.io) how to use ufi. It is built
+into this binary, so it always matches the commands of the installed ufi.
 
-'ufi skill install' writes it to ~/.claude/skills/ufi/SKILL.md, where Claude
-Code finds personal skills; run it again after upgrading ufi. The skill
-pre-approves 'ufi ...' commands (allowed-tools: Bash(ufi *)), so Claude can
-run ufi without asking each time. ufi never changes your network and only
-sends the API key to your configured console; its only local writes are
-this skill file, and install and uninstall only ever replace or remove
-ufi's own skill (a SKILL.md with "name: ufi").`,
-		Example: `  ufi skill                    # print it
-  ufi skill install            # into ~/.claude/skills/ufi/
-  ufi skill install --dir ~/.config/agent/skills
-  ufi skill uninstall`,
+'ufi skill install' writes it where the agent finds personal skills; run it
+again after upgrading ufi, and 'ufi skill uninstall' before uninstalling
+ufi. --agent picks the agent (default claude):
+
+  claude   $CLAUDE_CONFIG_DIR/skills or ~/.claude/skills
+  codex    $CODEX_HOME/skills or ~/.codex/skills
+  agents   ~/.agents/skills (vendor-neutral, read by several agents)
+  all      all of the above
+
+or --dir names any other skills directory.
+
+In Claude Code the skill pre-approves 'ufi ...' commands (allowed-tools:
+Bash(ufi *)), so Claude can run ufi without asking. Other agents may ignore
+that line and use their own approval and sandbox settings. ufi never
+changes your network and only sends the API key to your configured console;
+its only local writes are this skill file, and install and uninstall only
+ever replace or remove ufi's own skill (a SKILL.md with "name: ufi").`,
+		Example: `  ufi skill                         # print it
+  ufi skill install                 # for Claude Code
+  ufi skill install --agent codex
+  ufi skill install --agent all
+  ufi skill install --dir ~/.config/other-agent/skills
+  ufi skill uninstall --agent all`,
 		Args: noArgs,
 		RunE: func(*cobra.Command, []string) error {
 			_, err := g.app.Out.Write(skills.UFI)
 			return err
 		},
 	}
-	var dir string
+	var dir, agents string
 	var force bool
+	targets := func(c *cobra.Command) ([]skillTarget, error) {
+		return skillTargets(agents, dir, c.Flags().Changed("dir"), c.Flags().Changed("agent"), g.getenv)
+	}
 	install := &cobra.Command{
 		Use:   "install",
-		Short: "Install the skill into ~/.claude/skills (or --dir)",
-		Long: `Write the skill to <dir>/ufi/SKILL.md, where <dir> is ~/.claude/skills by
-default. An older copy of the ufi skill is replaced. A symlink (as 'make
+		Short: "Install the skill for Claude Code, Codex, other agents (--agent, --dir)",
+		Long: `Write the skill to <skills dir>/ufi/SKILL.md for each agent chosen with
+--agent (default claude; codex, agents, all; see 'ufi skill --help'), or
+for --dir. An older copy of the ufi skill is replaced. A symlink (as 'make
 skill' creates for development) is refused unless --force is given, and
 anything that isn't the ufi skill is never replaced. A leading ~/ in --dir
 is expanded.`,
 		Example: `  ufi skill install
-  ufi skill install --dir ~/.config/agent/skills`,
+  ufi skill install --agent codex
+  ufi skill install --agent claude,agents
+  ufi skill install --dir ~/.config/other-agent/skills`,
 		Args: noArgs,
-		RunE: func(*cobra.Command, []string) error {
-			target, err := skillDir(dir, g.getenv)
+		RunE: func(c *cobra.Command, _ []string) error {
+			ts, err := targets(c)
 			if err != nil {
 				return err
 			}
-			msg, err := installSkill(target, force)
-			if err != nil {
-				return err
-			}
-			out := fmt.Sprintf("%s %s\n", msg, filepath.Join(target, "SKILL.md"))
-			if msg != "Already up to date:" {
-				agent := "Claude Code"
-				if dir != "" {
-					agent = "the agent"
+			var out strings.Builder
+			changed := false
+			var firstErr error
+			for _, t := range ts {
+				msg, err := installSkill(t.Dir, force)
+				if err != nil {
+					firstErr = cmp.Or(firstErr, err)
+					fmt.Fprintf(&out, "%s: not installed: %v\n", t.Label, err)
+					continue
 				}
-				out += "The skill lets " + agent + " run 'ufi ...' commands without asking; ufi only reads your\n" +
-					"network and never changes it. Start a new " + agent + " session to load it.\n"
+				fmt.Fprintf(&out, "%s %s\n", msg, filepath.Join(t.Dir, "SKILL.md"))
+				if msg != "Already up to date:" {
+					changed = true
+				}
 			}
-			_, err = io.WriteString(g.app.Out, out)
-			return err
+			if changed {
+				out.WriteString("ufi only reads your network and never changes it. In Claude Code the skill lets\n" +
+					"Claude run 'ufi ...' without asking; other agents use their own approval settings.\n" +
+					"Start a new agent session to load it.\n")
+			}
+			if _, err := io.WriteString(g.app.Out, out.String()); err != nil {
+				return err
+			}
+			return firstErr
 		},
 	}
 	uninstall := &cobra.Command{
 		Use:   "uninstall",
-		Short: "Remove the installed skill",
-		Long: `Remove <dir>/ufi/SKILL.md and the ufi skill directory (<dir> is
-~/.claude/skills by default). Nothing is removed if the directory holds
-other files, if SKILL.md isn't the ufi skill, or if it is a symlink (from
-'make skill') and --force isn't given.`,
+		Short: "Remove the installed skill (--agent, --dir)",
+		Long: `Remove <skills dir>/ufi/SKILL.md and the ufi skill directory for each agent
+chosen with --agent (default claude; codex, agents, all), or for --dir.
+Other files in that directory are kept; nothing is removed if SKILL.md
+isn't the ufi skill, or if it is a symlink (from 'make skill') and --force
+isn't given.`,
 		Example: `  ufi skill uninstall
-  ufi skill uninstall --dir ~/.config/agent/skills`,
+  ufi skill uninstall --agent all
+  ufi skill uninstall --dir ~/.config/other-agent/skills`,
 		Args: noArgs,
-		RunE: func(*cobra.Command, []string) error {
-			target, err := skillDir(dir, g.getenv)
+		RunE: func(c *cobra.Command, _ []string) error {
+			ts, err := targets(c)
 			if err != nil {
 				return err
 			}
-			msg, err := uninstallSkill(target, force)
-			if err != nil {
-				return err
+			var firstErr error
+			for _, t := range ts {
+				msg, err := uninstallSkill(t.Dir, force)
+				if err != nil {
+					firstErr = cmp.Or(firstErr, err)
+					msg = t.Label + ": not removed: " + err.Error()
+				}
+				if _, err := fmt.Fprintln(g.app.Out, msg); err != nil {
+					return err
+				}
 			}
-			_, err = fmt.Fprintln(g.app.Out, msg)
-			return err
+			return firstErr
 		},
 	}
 	for _, c := range []*cobra.Command{install, uninstall} {
-		c.Flags().StringVar(&dir, "dir", "", "skills directory (default ~/.claude/skills)")
+		c.Flags().StringVar(&agents, "agent", "claude", "agents to install for: claude, codex, agents, all (comma-separated)")
+		c.Flags().StringVar(&dir, "dir", "", "any other skills directory (instead of --agent)")
 		c.Flags().BoolVar(&force, "force", false, "replace or remove a symlink at the target")
 	}
 	cmd.AddCommand(install, uninstall)
@@ -124,26 +234,13 @@ func alwaysJSONFree(cmd *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-// skillDir is <dir>/ufi as an absolute path, with dir defaulting to
-// $CLAUDE_CONFIG_DIR/skills or ~/.claude/skills. A
-// leading "~/" that the shell didn't expand (--dir=~/x) is expanded here.
+// skillDir is <dir>/ufi as an absolute path. A leading "~/" that the
+// shell didn't expand (--dir=~/x) is expanded here.
 func skillDir(dir string, getenv func(string) string) (string, error) {
-	home := getenv("HOME")
-	var homeErr error
-	if home == "" {
-		homeErr = errors.New("HOME is not set")
-	}
-	switch {
-	case dir == "" && getenv("CLAUDE_CONFIG_DIR") != "":
-		dir = filepath.Join(getenv("CLAUDE_CONFIG_DIR"), "skills")
-	case dir == "":
-		if homeErr != nil {
-			return "", fmt.Errorf("cannot find your home directory: %w; use --dir", homeErr)
-		}
-		dir = filepath.Join(home, ".claude", "skills")
-	case dir == "~" || strings.HasPrefix(dir, "~/"):
-		if homeErr != nil {
-			return "", fmt.Errorf("cannot expand ~: %w", homeErr)
+	if dir == "~" || strings.HasPrefix(dir, "~/") {
+		home := getenv("HOME")
+		if home == "" {
+			return "", errors.New("cannot expand ~: HOME is not set")
 		}
 		dir = filepath.Join(home, strings.TrimPrefix(dir, "~"))
 	}
@@ -300,25 +397,40 @@ func uninstallSkill(target string, force bool) (string, error) {
 	return "Removed " + target, nil
 }
 
-// skillState describes the installed skill in the default location, for
-// 'ufi config': whether it matches this binary's skill.
-func skillState(getenv func(string) string) (path, status, note string) {
-	target, err := skillDir("", getenv)
-	if err != nil {
-		return "-", "unknown", ""
+// skillRow is one SKILL row of 'ufi config'.
+type skillRow struct{ Name, Path, Status, Note string }
+
+// skillStates describes the installed skill for each known agent, for
+// 'ufi config': Claude Code always, the others only where installed.
+func skillStates(getenv func(string) string) []skillRow {
+	var rows []skillRow
+	for _, a := range agentSkillDirs {
+		name := "SKILL (" + a.Name + ")"
+		target, _, err := agentDir(a.Name, getenv)
+		if err != nil {
+			if a.Name == "claude" {
+				rows = append(rows, skillRow{name, "-", "unknown", ""})
+			}
+			continue
+		}
+		file := filepath.Join(target, "SKILL.md")
+		install := "ufi skill install --agent " + a.Name
+		if fi, err := os.Lstat(target); err == nil && fi.Mode()&fs.ModeSymlink != 0 {
+			rows = append(rows, skillRow{name, file, "symlink (development)", ""})
+			continue
+		}
+		b, err := os.ReadFile(file) //nolint:gosec // path from agentDir
+		switch {
+		case err != nil && a.Name == "claude":
+			rows = append(rows, skillRow{name, notSet, "not installed", "to let Claude Code use ufi, run '" + install + "'"})
+		case err != nil:
+		case bytes.Equal(b, skills.UFI):
+			rows = append(rows, skillRow{name, file, "up to date", ""})
+		default:
+			rows = append(rows, skillRow{name, file, "outdated", "run '" + install + "' to update it to this version of ufi"})
+		}
 	}
-	file := filepath.Join(target, "SKILL.md")
-	if fi, err := os.Lstat(target); err == nil && fi.Mode()&fs.ModeSymlink != 0 {
-		return file, "symlink (development)", ""
-	}
-	b, err := os.ReadFile(file) //nolint:gosec // path from skillDir
-	switch {
-	case err != nil:
-		return notSet, "not installed", "for Claude Code, run 'ufi skill install'"
-	case bytes.Equal(b, skills.UFI):
-		return file, "up to date", ""
-	}
-	return file, "outdated", "run 'ufi skill install' to update it to this version of ufi"
+	return rows
 }
 
 // linkTarget describes where a symlink points, for messages.

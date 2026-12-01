@@ -84,8 +84,9 @@ systemd credential "ufi-api-key" ($CREDENTIALS_DIRECTORY/ufi-api-key)
 when it runs in a unit with LoadCredential= or LoadCredentialEncrypted=.
 
 --json prints {ok, settings: [{name, value, status, detail, note}]}, one
-setting each for host, certificate, api_key, skill (whether the Claude Code
-skill installed by 'ufi skill install' matches this ufi; never an error)
+setting each for host, certificate, api_key, "skill:claude" and, where
+installed, "skill:codex" and "skill:agents" (whether the skill from
+'ufi skill install' matches this ufi; never an error)
 and, with --check, gateway, in that order. value is null when unset; detail says what to fix; note is
 information that needs no fix. Example: ufi config --json | jq
 '.settings[] | select(.name == "api_key") | .status'.
@@ -177,8 +178,9 @@ gateway once (GET info) to prove the whole setup works.`,
 				lines[len(lines)-1].Status = "not run (use --check)"
 			}
 
-			skillPath, skillStatus, skillNote := skillState(getenv)
-			lines = append(lines, line{Name: "SKILL", Value: skillPath, Status: skillStatus, Note: skillNote})
+			for _, r := range skillStates(getenv) {
+				lines = append(lines, line{Name: r.Name, Value: r.Path, Status: r.Status, Note: r.Note})
+			}
 
 			if check {
 				if !ok {
@@ -229,7 +231,8 @@ gateway once (GET info) to prove the whole setup works.`,
 					Settings []jsonSetting `json:"settings"`
 				}{OK: ok}
 				for _, l := range lines {
-					s := jsonSetting{Name: strings.ToLower(strings.ReplaceAll(l.Name, " ", "_")), Status: l.Status, Detail: l.Detail, Note: l.Note}
+					name := strings.NewReplacer(" (", ":", ")", "", " ", "_").Replace(strings.ToLower(l.Name))
+					s := jsonSetting{Name: name, Status: l.Status, Detail: l.Detail, Note: l.Note}
 					if l.Value != notSet && l.Value != "-" && l.Value != "" {
 						v := l.Value
 						s.Value = &v

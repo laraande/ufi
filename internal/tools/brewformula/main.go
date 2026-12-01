@@ -57,10 +57,11 @@ class Ufi < Formula
 
   def caveats
     <<~EOS
-      To let Claude Code use ufi, install its skill (again after upgrades):
+      To let Claude Code (or Codex: --agent codex, or all: --agent all) use
+      ufi, install its skill, again after upgrades:
         ufi skill install
       Before "brew uninstall ufi", remove it again:
-        ufi skill uninstall
+        ufi skill uninstall --agent all
     EOS
   end
 

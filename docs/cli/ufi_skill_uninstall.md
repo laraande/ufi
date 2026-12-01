@@ -1,13 +1,14 @@
 ## ufi skill uninstall
 
-Remove the installed skill
+Remove the installed skill (--agent, --dir)
 
 ### Synopsis
 
-Remove <dir>/ufi/SKILL.md and the ufi skill directory (<dir> is
-~/.claude/skills by default). Nothing is removed if the directory holds
-other files, if SKILL.md isn't the ufi skill, or if it is a symlink (from
-'make skill') and --force isn't given.
+Remove <skills dir>/ufi/SKILL.md and the ufi skill directory for each agent
+chosen with --agent (default claude; codex, agents, all), or for --dir.
+Other files in that directory are kept; nothing is removed if SKILL.md
+isn't the ufi skill, or if it is a symlink (from 'make skill') and --force
+isn't given.
 
 ```
 ufi skill uninstall [flags]
@@ -17,18 +18,20 @@ ufi skill uninstall [flags]
 
 ```
   ufi skill uninstall
-  ufi skill uninstall --dir ~/.config/agent/skills
+  ufi skill uninstall --agent all
+  ufi skill uninstall --dir ~/.config/other-agent/skills
 ```
 
 ### Options
 
 ```
-      --dir string   skills directory (default ~/.claude/skills)
-      --force        replace or remove a symlink at the target
-  -h, --help         help for uninstall
+      --agent string   agents to install for: claude, codex, agents, all (comma-separated) (default "claude")
+      --dir string     any other skills directory (instead of --agent)
+      --force          replace or remove a symlink at the target
+  -h, --help           help for uninstall
 ```
 
 ### SEE ALSO
 
-* [ufi skill](ufi_skill.md)	 - Print or install the Claude Code skill for this version of ufi
+* [ufi skill](ufi_skill.md)	 - Print or install the agent skill for this version of ufi
 

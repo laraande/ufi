@@ -124,8 +124,11 @@ understand how the network is set up.
   paging, plus synthetic data and error injection
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
 - `skills/ufi/SKILL.md`: Claude Code skill for using ufi, embedded into the
-  binary by `skills/embed.go`; `ufi skill [install|uninstall]` prints and
-  installs it (users), `make skill` symlinks it (development).
+  binary by `skills/embed.go`; `ufi skill [install|uninstall] [--agent
+  claude|codex|agents|all] [--dir]` prints and installs it (users), `make
+  skill` symlinks it (development). Claude Code is the default, but the skill
+  and docs stay agent-neutral (Agent Skills format); `allowed-tools` is a
+  Claude Code extension other agents may ignore.
   `allowed-tools` must stay `Bash(ufi *)`, never the secrets tool itself.
 
 ## CLI conventions (Claude Code will use this tool too)

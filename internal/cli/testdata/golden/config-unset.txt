@@ -1,8 +1,8 @@
-SETTING      VALUE      STATUS
-HOST         (not set)  missing
-CERTIFICATE  -          needs HOST
-API KEY      (not set)  missing
-SKILL        -          unknown
+SETTING         VALUE      STATUS
+HOST            (not set)  missing
+CERTIFICATE     -          needs HOST
+API KEY         (not set)  missing
+SKILL (claude)  -          unknown
 
 To fix:
   HOST: UFI_HOST is not set (example: https://192.168.1.1)

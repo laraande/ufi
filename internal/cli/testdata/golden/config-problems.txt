@@ -1,8 +1,8 @@
-SETTING      VALUE                STATUS
-HOST         https://192.168.1.1  ok
-CERTIFICATE  abcd                 invalid
-API KEY      -                    conflict
-SKILL        -                    unknown
+SETTING         VALUE                STATUS
+HOST            https://192.168.1.1  ok
+CERTIFICATE     abcd                 invalid
+API KEY         -                    conflict
+SKILL (claude)  -                    unknown
 
 To fix:
   CERTIFICATE: UFI_CERT_SHA256 is invalid: want 32 hex bytes (64 hex digits), got "abcd"

@@ -53,9 +53,10 @@ The first release.
   for Debian, Ubuntu and Raspberry Pi OS, and a Homebrew formula
   (`brew install laraande/tap/ufi`), built by a release workflow on each
   version tag.
-- A Claude Code skill built into the binary: `ufi skill` prints it and
-  `ufi skill install` puts it in `~/.claude/skills` (or `--dir` for other
-  agents), always matching the installed version; `ufi config` shows when
+- An agent skill built into the binary (Agent Skills format): `ufi skill`
+  prints it and `ufi skill install` installs it for Claude Code (default),
+  Codex, the vendor-neutral `~/.agents/skills`, or any `--dir`, always
+  matching the installed version; `ufi config` shows when
   the installed copy is outdated. Install and uninstall only ever touch
   ufi's own skill; the README and Homebrew caveats say to run
   `ufi skill uninstall` before uninstalling ufi. Plus CLI reference docs

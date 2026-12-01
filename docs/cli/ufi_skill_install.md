@@ -1,11 +1,12 @@
 ## ufi skill install
 
-Install the skill into ~/.claude/skills (or --dir)
+Install the skill for Claude Code, Codex, other agents (--agent, --dir)
 
 ### Synopsis
 
-Write the skill to <dir>/ufi/SKILL.md, where <dir> is ~/.claude/skills by
-default. An older copy of the ufi skill is replaced. A symlink (as 'make
+Write the skill to <skills dir>/ufi/SKILL.md for each agent chosen with
+--agent (default claude; codex, agents, all; see 'ufi skill --help'), or
+for --dir. An older copy of the ufi skill is replaced. A symlink (as 'make
 skill' creates for development) is refused unless --force is given, and
 anything that isn't the ufi skill is never replaced. A leading ~/ in --dir
 is expanded.
@@ -18,18 +19,21 @@ ufi skill install [flags]
 
 ```
   ufi skill install
-  ufi skill install --dir ~/.config/agent/skills
+  ufi skill install --agent codex
+  ufi skill install --agent claude,agents
+  ufi skill install --dir ~/.config/other-agent/skills
 ```
 
 ### Options
 
 ```
-      --dir string   skills directory (default ~/.claude/skills)
-      --force        replace or remove a symlink at the target
-  -h, --help         help for install
+      --agent string   agents to install for: claude, codex, agents, all (comma-separated) (default "claude")
+      --dir string     any other skills directory (instead of --agent)
+      --force          replace or remove a symlink at the target
+  -h, --help           help for install
 ```
 
 ### SEE ALSO
 
-* [ufi skill](ufi_skill.md)	 - Print or install the Claude Code skill for this version of ufi
+* [ufi skill](ufi_skill.md)	 - Print or install the agent skill for this version of ufi
 

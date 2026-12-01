@@ -42,9 +42,9 @@ func TestSkillInstall(t *testing.T) {
 	install := func() result { return runEnv(t, nil, "skill", "install", "--dir", dir) }
 
 	r := install()
-	if r.code != 0 || !strings.HasPrefix(r.out, "Installed "+file) || !strings.Contains(r.out, "without asking") ||
-		strings.Contains(r.out, "Claude Code") {
-		t.Fatalf("first install (--dir: agent-neutral wording): code %d\n%s%s", r.code, r.out, r.err)
+	if r.code != 0 || !strings.HasPrefix(r.out, "Installed "+file) || !strings.Contains(r.out, "never changes it") ||
+		!strings.Contains(r.out, "other agents use their own approval settings") || !strings.Contains(r.out, "Start a new agent session") {
+		t.Fatalf("first install: code %d\n%s%s", r.code, r.out, r.err)
 	}
 	got, _ := os.ReadFile(file)
 	if string(got) != runEnv(t, nil, "skill").out {
@@ -53,7 +53,7 @@ func TestSkillInstall(t *testing.T) {
 	if fi, _ := os.Stat(file); fi.Mode().Perm() != 0o644 {
 		t.Errorf("mode %v, want 0644", fi.Mode().Perm())
 	}
-	if r := install(); !strings.HasPrefix(r.out, "Already up to date: "+file) || strings.Contains(r.out, "without asking") {
+	if r := install(); !strings.HasPrefix(r.out, "Already up to date: "+file) || strings.Contains(r.out, "never changes it") {
 		t.Errorf("second install: %s", r.out)
 	}
 	// Unreadable permissions are repaired even when the content matches.
@@ -99,7 +99,7 @@ func TestSkillLocation(t *testing.T) {
 	if want := filepath.Join(home, "agent", "skills", "ufi", "SKILL.md"); !strings.Contains(r.out, want) {
 		t.Errorf("~ expansion: %s%s", r.out, r.err)
 	}
-	if r := runEnv(t, nil, "skill", "install"); r.code == 0 || !strings.Contains(r.err, "use --dir") {
+	if r := runEnv(t, nil, "skill", "install"); r.code == 0 || !strings.Contains(r.err, "HOME is not set") {
 		t.Errorf("no HOME: code %d %s", r.code, r.err)
 	}
 	if r := runEnv(t, nil, "skill", "install", "--help"); strings.Contains(r.out, "--host") || strings.Contains(r.out, "--site") {
@@ -217,7 +217,7 @@ func TestConfigShowsSkillState(t *testing.T) {
 	state := func() string {
 		r := runEnv(t, e, "config")
 		for _, line := range strings.Split(r.out, "\n") {
-			if strings.HasPrefix(line, "SKILL ") {
+			if strings.HasPrefix(line, "SKILL (claude)") {
 				return line
 			}
 		}
@@ -234,7 +234,56 @@ func TestConfigShowsSkillState(t *testing.T) {
 	if s := state(); !strings.HasSuffix(s, "outdated") {
 		t.Errorf("older copy: %q", s)
 	}
-	if r := runEnv(t, e, "config"); !strings.Contains(r.out, "run 'ufi skill install' to update it") || strings.Contains(r.out, "SKILL: run") && strings.Contains(r.out, "To fix:\n  SKILL") {
+	if r := runEnv(t, e, "config"); !strings.Contains(r.out, "run 'ufi skill install --agent claude' to update it") || strings.Contains(r.out, "SKILL: run") && strings.Contains(r.out, "To fix:\n  SKILL") {
 		t.Errorf("outdated note:\n%s", r.out)
+	}
+}
+
+// --agent installs into each agent's personal skills directory.
+func TestSkillAgents(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	e := map[string]string{"HOME": home}
+	claude := filepath.Join(home, ".claude", "skills", "ufi", "SKILL.md")
+	codex := filepath.Join(home, ".codex", "skills", "ufi", "SKILL.md")
+	agents := filepath.Join(home, ".agents", "skills", "ufi", "SKILL.md")
+
+	r := runEnv(t, e, "skill", "install", "--agent", "codex")
+	if r.code != 0 || !strings.Contains(r.out, "Installed "+codex) {
+		t.Errorf("codex: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	r = runEnv(t, e, "skill", "install", "--agent", "all")
+	for _, want := range []string{"Installed " + claude, "Already up to date: " + codex, "Installed " + agents} {
+		if !strings.Contains(r.out, want) {
+			t.Errorf("all: want %q in\n%s", want, r.out)
+		}
+	}
+	// CODEX_HOME relocates Codex's directory.
+	ch := t.TempDir()
+	r = runEnv(t, map[string]string{"HOME": home, "CODEX_HOME": ch}, "skill", "install", "--agent", "codex")
+	if !strings.Contains(r.out, filepath.Join(ch, "skills", "ufi", "SKILL.md")) {
+		t.Errorf("CODEX_HOME: %s%s", r.out, r.err)
+	}
+	// ufi config lists the other agents only where installed.
+	c := runEnv(t, e, "config").out
+	for _, want := range []string{"SKILL (claude)", "SKILL (codex)", "SKILL (agents)"} {
+		if !strings.Contains(c, want) {
+			t.Errorf("config lacks %s:\n%s", want, c)
+		}
+	}
+	if r := runEnv(t, e, "skill", "uninstall", "--agent", "all"); r.code != 0 || strings.Count(r.out, "Removed ") != 3 {
+		t.Errorf("uninstall all: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	if c := runEnv(t, e, "config").out; strings.Contains(c, "SKILL (codex)") || !strings.Contains(c, "SKILL (claude)") {
+		t.Errorf("after uninstall, only the claude row should remain:\n%s", c)
+	}
+
+	for _, args := range [][]string{
+		{"skill", "install", "--agent", "copilot"},
+		{"skill", "install", "--agent", "codex", "--dir", "/tmp/x"},
+	} {
+		if r := runEnv(t, e, args...); r.code != cli.ExitUsage {
+			t.Errorf("%v: code %d %s", args, r.code, r.err)
+		}
 	}
 }
