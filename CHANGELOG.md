@@ -8,6 +8,8 @@ hold new features and fixes.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 The first release.
 
 ### Added
@@ -45,8 +47,8 @@ The first release.
   for and tested with; `config --check` notes an untested console version.
 - `--debug` / `UFI_DEBUG=1` to log requests and the console's version,
   never the key.
-- Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network or
-  configuration) and 130 (interrupted).
+- Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network,
+  configuration or local file) and 130 (interrupted).
 - Shell completion for bash, zsh and fish.
 - Prebuilt binaries for macOS on Apple Silicon and Linux (amd64 and arm64),
   `.deb` packages
@@ -62,3 +64,6 @@ The first release.
   `ufi skill uninstall` before uninstalling ufi. Plus CLI reference docs
   in `docs/cli`, and CI on Linux and macOS.
 - MIT license. ufi is not affiliated with Ubiquiti.
+
+[Unreleased]: https://github.com/laraande/ufi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/laraande/ufi/releases/tag/v0.1.0
