@@ -42,8 +42,8 @@ api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
-Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or configuration
-error, 130 interrupted (Ctrl-C).
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network, configuration or
+local file error, 130 interrupted (Ctrl-C).
 
 ```
 ufi [flags]
@@ -59,6 +59,7 @@ ufi [flags]
   export UFI_API_KEY_COMMAND='pass show unifi/api-key'
   ufi config --check
 
+  ufi skill install                 # let Claude Code use ufi
   ufi sites
   ufi clients --json
   ufi networks
@@ -97,6 +98,7 @@ ufi [flags]
 * [ufi resources](ufi_resources.md)	 - List everything ufi can read
 * [ufi show](ufi_show.md)	 - Show one item in full (device ports and radios, network subnets, ...)
 * [ufi sites](ufi_sites.md)	 - List sites
+* [ufi skill](ufi_skill.md)	 - Print or install the Claude Code skill for this version of ufi
 * [ufi traffic](ufi_traffic.md)	 - Per-client traffic and the switch port or AP each client is on
 * [ufi version](ufi_version.md)	 - Show ufi's version and the UniFi Network versions it supports
 * [ufi wifi](ufi_wifi.md)	 - List WiFi broadcasts (SSIDs) and the network each one uses

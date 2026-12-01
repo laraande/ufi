@@ -84,8 +84,9 @@ systemd credential "ufi-api-key" ($CREDENTIALS_DIRECTORY/ufi-api-key)
 when it runs in a unit with LoadCredential= or LoadCredentialEncrypted=.
 
 --json prints {ok, settings: [{name, value, status, detail, note}]}, one
-setting each for host, certificate, api_key and, with --check, gateway, in
-that order. value is null when unset; detail says what to fix; note is
+setting each for host, certificate, api_key, skill (whether the Claude Code
+skill installed by 'ufi skill install' matches this ufi; never an error)
+and, with --check, gateway, in that order. value is null when unset; detail says what to fix; note is
 information that needs no fix. Example: ufi config --json | jq
 '.settings[] | select(.name == "api_key") | .status'.
 
@@ -175,6 +176,9 @@ gateway once (GET info) to prove the whole setup works.`,
 			} else if srcErr == nil && keyStatus == nil && src.Kind == unifi.KeyFromCommand && !check {
 				lines[len(lines)-1].Status = "not run (use --check)"
 			}
+
+			skillPath, skillStatus, skillNote := skillState(getenv)
+			lines = append(lines, line{Name: "SKILL", Value: skillPath, Status: skillStatus, Note: skillNote})
 
 			if check {
 				if !ok {

@@ -55,6 +55,13 @@ class Ufi < Formula
     generate_completions_from_executable(bin/"ufi", "completion")
   end
 
+  def caveats
+    <<~EOS
+      To let Claude Code use ufi, install its skill (again after upgrades):
+        ufi skill install
+    EOS
+  end
+
   test do
     assert_match "ufi v#{version}", shell_output("#{bin}/ufi --version")
   end

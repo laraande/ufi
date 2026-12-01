@@ -93,6 +93,7 @@ which defeats the pin.
 ufi config --check     # every row should say ok
 ufi devices
 ufi --help
+ufi skill install      # optional: let Claude Code use ufi
 ```
 
 [Setup](#setup) explains each step and the alternatives: other password
@@ -282,15 +283,29 @@ the API key.
 
 ## Using ufi from Claude Code
 
-`skills/ufi/SKILL.md` is a Claude Code skill. It tells Claude when to use
-ufi and how, and it allows `ufi` commands without a permission prompt while
-the skill is loaded. Because ufi is read-only, this is safe. Never allow
-your secrets tool itself (`pass`, `bw`, ...): that would let any command
-get your secrets.
+ufi carries a Claude Code skill that tells Claude when to use ufi and how.
+It's built into the binary, so it always matches the ufi you installed:
 
 ```sh
-make skill     # symlink skills/ufi into ~/.claude/skills (git pull keeps it current)
+ufi skill install     # writes ~/.claude/skills/ufi/SKILL.md; run again after upgrading ufi
+ufi skill             # just print it, e.g. for another agent
+ufi skill uninstall
 ```
+
+The skill allows `ufi` commands without a permission prompt while it is
+loaded. ufi never changes your network and only sends the API key to your
+configured console. Its only local writes are this skill file, and
+`ufi skill install` and `uninstall` only ever replace or remove ufi's own
+skill (they refuse anything else, and the skill tells Claude never to run
+them). A hand-edited copy of the skill is overwritten by the next install.
+`ufi config` shows whether the installed skill matches your ufi. Never allow your secrets tool
+itself (`pass`, `bw`, ...): that would let any command get your secrets.
+The skill follows the open [Agent Skills](https://agentskills.io) format;
+`ufi skill install --dir <skills dir>` installs it for other agents.
+
+Working on ufi itself? `make skill` symlinks the repo's `skills/ufi` into
+`~/.claude/skills` instead, so edits apply at once; `ufi skill install`
+refuses to replace that symlink (exit 1) unless you pass `--force`.
 
 If you followed [Setup](#setup), Claude Code can use ufi after a restart:
 it reads your shell profile when a session starts. Use the exports, not an
@@ -363,7 +378,7 @@ The full reference is in [`docs/cli/`](docs/cli/ufi.md) (generated from `--help`
 |---|---|
 | 0 | OK |
 | 1 | Usage error: bad command, flag or argument, unknown resource, or the site can't be chosen |
-| 2 | API, auth, TLS, network or configuration error |
+| 2 | API, auth, TLS, network or configuration error, or a local file error |
 | 130 | Interrupted (Ctrl-C) |
 
 Errors go to stderr and say what to do next: usage errors point to the

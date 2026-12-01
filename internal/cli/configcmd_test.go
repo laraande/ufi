@@ -79,7 +79,7 @@ func TestConfigCommand(t *testing.T) {
 	r = runEnv(t, with(map[string]string{unifi.EnvAPIKey: unifitest.APIKey}), "config", "--json")
 	var c configJSON
 	err := json.Unmarshal([]byte(r.out), &c)
-	if err != nil || !c.OK || len(c.Settings) != 3 || c.Settings[0].Name != "host" ||
+	if err != nil || !c.OK || len(c.Settings) != 4 || c.Settings[0].Name != "host" || c.Settings[3].Name != "skill" ||
 		c.setting("api_key").Value == nil || *c.setting("api_key").Value != "UFI_API_KEY" || c.setting("host").Status != "ok" {
 		t.Errorf("json: %v %+v", err, c)
 	}

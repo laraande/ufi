@@ -220,8 +220,8 @@ api and internal-api always print JSON.
 Site-scoped commands use --site (id, name or internal reference), or the only
 site when there is exactly one.
 
-Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or configuration
-error, 130 interrupted (Ctrl-C).`
+Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network, configuration or
+local file error, 130 interrupted (Ctrl-C).`
 
 const rootExample = `  # Once: the gateway, its certificate, and where the key comes from
   # (any password manager or secrets agent)
@@ -230,6 +230,7 @@ const rootExample = `  # Once: the gateway, its certificate, and where the key c
   export UFI_API_KEY_COMMAND='pass show unifi/api-key'
   ufi config --check
 
+  ufi skill install                 # let Claude Code use ufi
   ufi sites
   ufi clients --json
   ufi networks
@@ -307,9 +308,9 @@ func newRoot(app *App) (*cobra.Command, *globals) {
 	for _, c := range root.Commands() {
 		c.GroupID = integrationGroup
 	}
-	cfgCmd, verCmd := configCmd(g), versionCmd(g)
-	cfgCmd.GroupID, verCmd.GroupID = setupGroup, setupGroup
-	root.AddCommand(cfgCmd, verCmd)
+	cfgCmd, verCmd, sklCmd := configCmd(g), versionCmd(g), skillCmd(g)
+	cfgCmd.GroupID, verCmd.GroupID, sklCmd.GroupID = setupGroup, setupGroup, setupGroup
+	root.AddCommand(cfgCmd, verCmd, sklCmd)
 	root.AddGroup(
 		&cobra.Group{ID: setupGroup, Title: "Setup commands:"},
 		&cobra.Group{ID: integrationGroup, Title: "Integration API commands:"},
