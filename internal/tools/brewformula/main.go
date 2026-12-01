@@ -59,7 +59,7 @@ class Ufi < Formula
     <<~EOS
       To let Claude Code use ufi, install its skill (again after upgrades):
         ufi skill install
-      Before `brew uninstall ufi`, remove it again:
+      Before "brew uninstall ufi", remove it again:
         ufi skill uninstall
     EOS
   end
