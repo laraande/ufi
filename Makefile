@@ -13,7 +13,7 @@ install: ## Install ufi into $(go env GOPATH)/bin
 
 SKILL_DIR ?= $(HOME)/.claude/skills/ufi
 
-skill: ## Link skills/ufi into ~/.claude/skills so Claude Code can use ufi
+skill: ## Development: symlink skills/ufi into ~/.claude/skills (users run 'ufi skill install')
 	@if [ -e "$(SKILL_DIR)" ] && [ ! -L "$(SKILL_DIR)" ]; then \
 		echo "$(SKILL_DIR) exists and is not a symlink; move it away first" >&2; exit 1; fi
 	@mkdir -p "$(dir $(SKILL_DIR))"

@@ -55,6 +55,16 @@ class Ufi < Formula
     generate_completions_from_executable(bin/"ufi", "completion")
   end
 
+  def caveats
+    <<~EOS
+      To let Claude Code (or Codex: --agent codex, or all: --agent all) use
+      ufi, install its skill, again after upgrades:
+        ufi skill install
+      Before "brew uninstall ufi", remove it again:
+        ufi skill uninstall --agent all
+    EOS
+  end
+
   test do
     assert_match "ufi v#{version}", shell_output("#{bin}/ufi --version")
   end
