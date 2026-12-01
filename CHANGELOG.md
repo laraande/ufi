@@ -8,6 +8,11 @@ hold new features and fixes.
 
 ## [Unreleased]
 
+### Fixed
+
+- GitHub releases get the CHANGELOG section as their notes (v0.1.0's were
+  empty).
+
 ## [0.1.0] - 2026-11-30
 
 The first release.

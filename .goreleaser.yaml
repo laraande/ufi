@@ -51,9 +51,10 @@ checksum:
   name_template: checksums.txt
   algorithm: sha256
 
-# Release notes come from CHANGELOG.md (--release-notes in the workflow).
-changelog:
-  disable: true
+# Release notes come from CHANGELOG.md (--release-notes in the workflow),
+# which replaces GoReleaser's generated changelog. Don't set
+# changelog.disable: it skips the whole step, including loading
+# --release-notes, and the release gets empty notes (as v0.1.0 did).
 
 release:
   github:
