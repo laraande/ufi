@@ -127,6 +127,9 @@ and `ports` take a name, IP or MAC as an argument instead, e.g.
 
 ## Errors
 
+- `ufi: command not found`: ufi was uninstalled but this skill was left
+  behind. Tell the user; they can remove it with
+  `rm -r ~/.claude/skills/ufi` (don't do it yourself).
 - Exit 1: usage error (bad command, flag, resource, or the site can't be
   chosen). Fix the command.
 - Exit 2: API, auth, TLS or config error. Report it to the user and stop;

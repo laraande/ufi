@@ -41,6 +41,18 @@ go install github.com/laraande/ufi/cmd/ufi@latest    # into ~/go/bin
 
 Check it with `ufi --version`.
 
+**Uninstall.** Remove the Claude Code skill first, while ufi is still
+installed: package managers don't touch your home directory, so the skill
+would otherwise stay behind and keep pre-approving whatever `ufi` is on
+your `PATH`.
+
+```sh
+ufi skill uninstall
+brew uninstall ufi                 # or: sudo apt-get remove ufi
+```
+
+If ufi is already gone, remove the skill by hand: `rm -r ~/.claude/skills/ufi`.
+
 ## Quickstart
 
 You need ufi [installed](#install) and your console's IP address.

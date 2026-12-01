@@ -57,6 +57,7 @@ The first release.
   `ufi skill install` puts it in `~/.claude/skills` (or `--dir` for other
   agents), always matching the installed version; `ufi config` shows when
   the installed copy is outdated. Install and uninstall only ever touch
-  ufi's own skill. Plus CLI reference docs
+  ufi's own skill; the README and Homebrew caveats say to run
+  `ufi skill uninstall` before uninstalling ufi. Plus CLI reference docs
   in `docs/cli`, and CI on Linux and macOS.
 - MIT license. ufi is not affiliated with Ubiquiti.
