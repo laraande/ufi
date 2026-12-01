@@ -72,6 +72,12 @@ func usagef(format string, args ...any) error {
 	return usageError{fmt.Errorf(format, args...)}
 }
 
+// reportedError means the command has already told the user what went
+// wrong; only its exit code is left.
+type reportedError struct{ code int }
+
+func (e reportedError) Error() string { return fmt.Sprintf("failed (exit %d)", e.code) }
+
 // globals are the persistent flags plus per-run state.
 type globals struct {
 	app         *App
@@ -350,6 +356,9 @@ func Execute(ctx context.Context, app *App, args []string) int {
 	if ctx.Err() != nil {
 		_, _ = fmt.Fprintln(app.Err, "ufi: interrupted")
 		return ExitInterrupted
+	}
+	if r := (reportedError{}); errors.As(err, &r) {
+		return r.code
 	}
 	msg, code := err.Error(), exitCode(err, g.started)
 	switch {

@@ -162,7 +162,7 @@ anything.`,
 				msg, err := installSkill(t.Dir, force, dryRun)
 				if err != nil {
 					firstErr = cmp.Or(firstErr, err)
-					fmt.Fprintf(&out, "%s: %s: %v\n", t.Label, pick(dryRun, "would not install", "not installed"), err)
+					fmt.Fprintf(g.app.Err, "ufi: %s: %s: %v\n", t.Label, pick(dryRun, "would not install", "not installed"), err)
 					continue
 				}
 				fmt.Fprintf(&out, "%s %s\n", msg, filepath.Join(t.Dir, "SKILL.md"))
@@ -181,7 +181,7 @@ anything.`,
 			if _, err := io.WriteString(g.app.Out, out.String()); err != nil {
 				return err
 			}
-			return firstErr
+			return reported(firstErr)
 		},
 	}
 	uninstall := &cobra.Command{
@@ -206,17 +206,19 @@ isn't given. --dry-run shows what would be removed without removing it.`,
 				msg, err := uninstallSkill(t.Dir, force, dryRun)
 				if err != nil {
 					firstErr = cmp.Or(firstErr, err)
-					msg = t.Label + ": " + pick(dryRun, "would not remove", "not removed") + ": " + err.Error()
+					fmt.Fprintf(g.app.Err, "ufi: %s: %s: %v\n", t.Label, pick(dryRun, "would not remove", "not removed"), err)
+					continue
 				}
 				if _, err := fmt.Fprintln(g.app.Out, msg); err != nil {
 					return err
 				}
 			}
 			if dryRun {
-				_, err := fmt.Fprintln(g.app.Out, "Dry run: nothing was changed.")
-				return cmp.Or(firstErr, err)
+				if _, err := fmt.Fprintln(g.app.Out, "Dry run: nothing was changed."); err != nil {
+					return err
+				}
 			}
-			return firstErr
+			return reported(firstErr)
 		},
 	}
 	for _, c := range []*cobra.Command{install, uninstall} {
@@ -227,6 +229,15 @@ isn't given. --dry-run shows what would be removed without removing it.`,
 	}
 	cmd.AddCommand(install, uninstall)
 	return alwaysJSONFree(cmd)
+}
+
+// reported turns an error the skill commands already printed into its
+// exit code only, so it isn't printed a second time.
+func reported(err error) error {
+	if err == nil {
+		return nil
+	}
+	return reportedError{exitCode(err, true)}
 }
 
 // pick returns a if cond, else b.
@@ -302,7 +313,7 @@ func checkTarget(target string, force bool) (replaceLink bool, err error) {
 		return false, err
 	case fi.Mode()&fs.ModeSymlink != 0:
 		if !force {
-			return false, usagef("%s is a symlink%s, so it was not changed (e.g. a dotfiles or 'make skill' setup). Use --force to replace it", target, linkTarget(target))
+			return false, usagef("%s is a symlink%s, e.g. from 'make skill'; use --force to replace it", target, linkTarget(target))
 		}
 		if !isOurSkill(filepath.Join(target, "SKILL.md")) {
 			return false, usagef("%s is a symlink to something that isn't the ufi skill; not touching it", target)
@@ -319,7 +330,7 @@ func checkTarget(target string, force bool) (replaceLink bool, err error) {
 	case err != nil:
 		return false, err
 	case ffi.Mode()&fs.ModeSymlink != 0 && !force:
-		return false, usagef("%s is a symlink%s, so it was not changed. Use --force to replace it", file, linkTarget(file))
+		return false, usagef("%s is a symlink%s; use --force to replace it", file, linkTarget(file))
 	case !isOurSkill(file):
 		return false, usagef("%s is not the ufi skill; not touching it", file)
 	}

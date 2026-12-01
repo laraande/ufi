@@ -320,7 +320,7 @@ func TestSkillDryRun(t *testing.T) {
 	// A refusal is reported with the same exit code as a real run.
 	write(t, filepath.Join(claude, "SKILL.md"), "---\nname: other\n---\n")
 	r = runEnv(t, e, "skill", "install", "--dry-run")
-	if r.code != cli.ExitUsage || !strings.Contains(r.out, "would not install") {
+	if r.code != cli.ExitUsage || !strings.Contains(r.err, "would not install") {
 		t.Errorf("refusal: code %d\n%s%s", r.code, r.out, r.err)
 	}
 
@@ -337,5 +337,22 @@ func TestSkillDryRun(t *testing.T) {
 	}
 	if fi, err := os.Lstat(filepath.Join(dir, "ufi")); err != nil || fi.Mode()&os.ModeSymlink == 0 {
 		t.Error("dry run touched the symlink")
+	}
+}
+
+// A refusal is printed once, without a usage hint (nothing was mistyped).
+func TestSkillRefusalPrintedOnce(t *testing.T) {
+	t.Parallel()
+	dir, src := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "SKILL.md"), fakeSkill)
+	if err := os.Symlink(src, filepath.Join(dir, "ufi")); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"install"}, {"install", "-n"}, {"uninstall"}} {
+		r := runEnv(t, nil, append(append([]string{"skill"}, args...), "--dir", dir)...)
+		if r.code != cli.ExitUsage || strings.Count(r.err, "is a symlink") != 1 || strings.Contains(r.err, "--help") ||
+			!strings.HasPrefix(r.err, "ufi: the agent: ") {
+			t.Errorf("%v: code %d\nstdout: %s\nstderr: %s", args, r.code, r.out, r.err)
+		}
 	}
 }
