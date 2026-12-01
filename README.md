@@ -301,6 +301,7 @@ in the open [Agent Skills](https://agentskills.io) format. It's built into
 the binary, so it always matches the ufi you installed:
 
 ```sh
+ufi skill install --dry-run        # show what would change, change nothing
 ufi skill install                  # Claude Code: ~/.claude/skills/ufi/SKILL.md
 ufi skill install --agent codex    # Codex: ~/.codex/skills (or $CODEX_HOME/skills)
 ufi skill install --agent agents   # vendor-neutral ~/.agents/skills, read by several agents

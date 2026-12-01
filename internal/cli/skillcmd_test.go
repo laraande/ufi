@@ -287,3 +287,55 @@ func TestSkillAgents(t *testing.T) {
 		}
 	}
 }
+
+// --dry-run runs every check and reports, but changes nothing.
+func TestSkillDryRun(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	e := map[string]string{"HOME": home}
+	claude := filepath.Join(home, ".claude", "skills", "ufi")
+	r := runEnv(t, e, "skill", "install", "--agent", "all", "--dry-run")
+	if r.code != 0 || strings.Count(r.out, "Would install ") != 3 || !strings.Contains(r.out, "Dry run: nothing was changed.") ||
+		strings.Contains(r.out, "never changes it") {
+		t.Errorf("install: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	if _, err := os.Lstat(claude); !os.IsNotExist(err) {
+		t.Fatal("dry run created the skill directory")
+	}
+
+	runEnv(t, e, "skill", "install")
+	write(t, filepath.Join(claude, "SKILL.md"), fakeSkill)
+	if r := runEnv(t, e, "skill", "install", "-n"); !strings.HasPrefix(r.out, "Would update ") {
+		t.Errorf("update: %s", r.out)
+	}
+	write(t, filepath.Join(claude, "notes.md"), "mine")
+	r = runEnv(t, e, "skill", "uninstall", "--dry-run")
+	if r.code != 0 || !strings.Contains(r.out, "would keep") || !strings.Contains(r.out, "Dry run") {
+		t.Errorf("uninstall: code %d\n%s%s", r.code, r.out, r.err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(claude, "SKILL.md")); string(got) != fakeSkill {
+		t.Error("dry run changed SKILL.md")
+	}
+
+	// A refusal is reported with the same exit code as a real run.
+	write(t, filepath.Join(claude, "SKILL.md"), "---\nname: other\n---\n")
+	r = runEnv(t, e, "skill", "install", "--dry-run")
+	if r.code != cli.ExitUsage || !strings.Contains(r.out, "would not install") {
+		t.Errorf("refusal: code %d\n%s%s", r.code, r.out, r.err)
+	}
+
+	// A development symlink with --force.
+	dir, src := t.TempDir(), t.TempDir()
+	write(t, filepath.Join(src, "SKILL.md"), fakeSkill)
+	if err := os.Symlink(src, filepath.Join(dir, "ufi")); err != nil {
+		t.Fatal(err)
+	}
+	for sub, want := range map[string]string{"install": "Would replace the symlink", "uninstall": "Would remove the symlink"} {
+		if r := runEnv(t, nil, "skill", sub, "--dir", dir, "--force", "-n"); !strings.Contains(r.out, want) {
+			t.Errorf("%s: %s%s", sub, r.out, r.err)
+		}
+	}
+	if fi, err := os.Lstat(filepath.Join(dir, "ufi")); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Error("dry run touched the symlink")
+	}
+}

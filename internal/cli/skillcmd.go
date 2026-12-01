@@ -119,7 +119,7 @@ ever replace or remove ufi's own skill (a SKILL.md with "name: ufi").`,
 		Example: `  ufi skill                         # print it
   ufi skill install                 # for Claude Code
   ufi skill install --agent codex
-  ufi skill install --agent all
+  ufi skill install --agent all --dry-run
   ufi skill install --dir ~/.config/other-agent/skills
   ufi skill uninstall --agent all`,
 		Args: noArgs,
@@ -129,7 +129,7 @@ ever replace or remove ufi's own skill (a SKILL.md with "name: ufi").`,
 		},
 	}
 	var dir, agents string
-	var force bool
+	var force, dryRun bool
 	targets := func(c *cobra.Command) ([]skillTarget, error) {
 		return skillTargets(agents, dir, c.Flags().Changed("dir"), c.Flags().Changed("agent"), g.getenv)
 	}
@@ -141,8 +141,11 @@ ever replace or remove ufi's own skill (a SKILL.md with "name: ufi").`,
 for --dir. An older copy of the ufi skill is replaced. A symlink (as 'make
 skill' creates for development) is refused unless --force is given, and
 anything that isn't the ufi skill is never replaced. A leading ~/ in --dir
-is expanded.`,
-		Example: `  ufi skill install
+is expanded. --dry-run runs the same checks and shows what would change
+(and what would be refused, with the same exit code) without writing
+anything.`,
+		Example: `  ufi skill install --dry-run      # show what would change
+  ufi skill install
   ufi skill install --agent codex
   ufi skill install --agent claude,agents
   ufi skill install --dir ~/.config/other-agent/skills`,
@@ -156,14 +159,14 @@ is expanded.`,
 			changed := false
 			var firstErr error
 			for _, t := range ts {
-				msg, err := installSkill(t.Dir, force)
+				msg, err := installSkill(t.Dir, force, dryRun)
 				if err != nil {
 					firstErr = cmp.Or(firstErr, err)
-					fmt.Fprintf(&out, "%s: not installed: %v\n", t.Label, err)
+					fmt.Fprintf(&out, "%s: %s: %v\n", t.Label, pick(dryRun, "would not install", "not installed"), err)
 					continue
 				}
 				fmt.Fprintf(&out, "%s %s\n", msg, filepath.Join(t.Dir, "SKILL.md"))
-				if msg != "Already up to date:" {
+				if msg != "Already up to date:" && !dryRun {
 					changed = true
 				}
 			}
@@ -171,6 +174,9 @@ is expanded.`,
 				out.WriteString("ufi only reads your network and never changes it. In Claude Code the skill lets\n" +
 					"Claude run 'ufi ...' without asking; other agents use their own approval settings.\n" +
 					"Start a new agent session to load it.\n")
+			}
+			if dryRun {
+				out.WriteString("Dry run: nothing was changed.\n")
 			}
 			if _, err := io.WriteString(g.app.Out, out.String()); err != nil {
 				return err
@@ -185,8 +191,8 @@ is expanded.`,
 chosen with --agent (default claude; codex, agents, all), or for --dir.
 Other files in that directory are kept; nothing is removed if SKILL.md
 isn't the ufi skill, or if it is a symlink (from 'make skill') and --force
-isn't given.`,
-		Example: `  ufi skill uninstall
+isn't given. --dry-run shows what would be removed without removing it.`,
+		Example: `  ufi skill uninstall --agent all --dry-run
   ufi skill uninstall --agent all
   ufi skill uninstall --dir ~/.config/other-agent/skills`,
 		Args: noArgs,
@@ -197,14 +203,18 @@ isn't given.`,
 			}
 			var firstErr error
 			for _, t := range ts {
-				msg, err := uninstallSkill(t.Dir, force)
+				msg, err := uninstallSkill(t.Dir, force, dryRun)
 				if err != nil {
 					firstErr = cmp.Or(firstErr, err)
-					msg = t.Label + ": not removed: " + err.Error()
+					msg = t.Label + ": " + pick(dryRun, "would not remove", "not removed") + ": " + err.Error()
 				}
 				if _, err := fmt.Fprintln(g.app.Out, msg); err != nil {
 					return err
 				}
+			}
+			if dryRun {
+				_, err := fmt.Fprintln(g.app.Out, "Dry run: nothing was changed.")
+				return cmp.Or(firstErr, err)
 			}
 			return firstErr
 		},
@@ -213,9 +223,18 @@ isn't given.`,
 		c.Flags().StringVar(&agents, "agent", "claude", "agents to install for: claude, codex, agents, all (comma-separated)")
 		c.Flags().StringVar(&dir, "dir", "", "any other skills directory (instead of --agent)")
 		c.Flags().BoolVar(&force, "force", false, "replace or remove a symlink at the target")
+		c.Flags().BoolVarP(&dryRun, "dry-run", "n", false, "show what would change, and change nothing")
 	}
 	cmd.AddCommand(install, uninstall)
 	return alwaysJSONFree(cmd)
+}
+
+// pick returns a if cond, else b.
+func pick(cond bool, a, b string) string {
+	if cond {
+		return a
+	}
+	return b
 }
 
 // alwaysJSONFree hides global flags that mean nothing for the skill
@@ -310,7 +329,8 @@ func checkTarget(target string, force bool) (replaceLink bool, err error) {
 // installSkill writes SKILL.md into target, replacing an older copy of the
 // ufi skill atomically. Anything that isn't ufi's own skill is refused
 // before any change.
-func installSkill(target string, force bool) (string, error) {
+// With dryRun it only reports what it would do.
+func installSkill(target string, force, dryRun bool) (string, error) {
 	replaceLink, err := checkTarget(target, force)
 	if err != nil {
 		return "", err
@@ -324,6 +344,15 @@ func installSkill(target string, force bool) (string, error) {
 		}
 	}
 	existed := fileExists(file)
+	if dryRun {
+		switch {
+		case replaceLink:
+			return "Would replace the symlink " + target + " with a directory and install", nil
+		case existed:
+			return "Would update", nil
+		}
+		return "Would install", nil
+	}
 	if replaceLink {
 		if err := os.Remove(target); err != nil {
 			return "", err
@@ -361,7 +390,8 @@ func installSkill(target string, force bool) (string, error) {
 
 // uninstallSkill removes the ufi skill: its SKILL.md and the directory,
 // only if the directory holds nothing else. Everything is checked first.
-func uninstallSkill(target string, force bool) (string, error) {
+// With dryRun it only reports what it would do.
+func uninstallSkill(target string, force, dryRun bool) (string, error) {
 	if _, err := os.Lstat(target); errors.Is(err, fs.ErrNotExist) {
 		return "Not installed: " + target, nil
 	}
@@ -370,6 +400,9 @@ func uninstallSkill(target string, force bool) (string, error) {
 		return "", err
 	}
 	if replaceLink {
+		if dryRun {
+			return "Would remove the symlink " + target, nil
+		}
 		if err := os.Remove(target); err != nil {
 			return "", err
 		}
@@ -384,6 +417,12 @@ func uninstallSkill(target string, force bool) (string, error) {
 		if e.Name() != "SKILL.md" {
 			others = append(others, e.Name())
 		}
+	}
+	if dryRun {
+		if len(others) > 0 {
+			return fmt.Sprintf("Would remove %s; would keep %s (it also holds %s)", filepath.Join(target, "SKILL.md"), target, strings.Join(others, ", ")), nil
+		}
+		return "Would remove " + target, nil
 	}
 	if err := os.Remove(filepath.Join(target, "SKILL.md")); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return "", err

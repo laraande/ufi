@@ -56,7 +56,7 @@ The first release.
 - An agent skill built into the binary (Agent Skills format): `ufi skill`
   prints it and `ufi skill install` installs it for Claude Code (default),
   Codex, the vendor-neutral `~/.agents/skills`, or any `--dir`, always
-  matching the installed version; `ufi config` shows when
+  matching the installed version (`--dry-run` shows what would change); `ufi config` shows when
   the installed copy is outdated. Install and uninstall only ever touch
   ufi's own skill; the README and Homebrew caveats say to run
   `ufi skill uninstall` before uninstalling ufi. Plus CLI reference docs

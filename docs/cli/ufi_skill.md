@@ -36,7 +36,7 @@ ufi skill [flags]
   ufi skill                         # print it
   ufi skill install                 # for Claude Code
   ufi skill install --agent codex
-  ufi skill install --agent all
+  ufi skill install --agent all --dry-run
   ufi skill install --dir ~/.config/other-agent/skills
   ufi skill uninstall --agent all
 ```
