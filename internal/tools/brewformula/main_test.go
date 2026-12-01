@@ -38,6 +38,8 @@ func TestRender(t *testing.T) {
 		"depends_on arch: :arm64",
 		`bin.install "ufi"`,
 		`assert_match "ufi v#{version}"`,
+		"ufi skill install",
+		"ufi skill uninstall",
 	} {
 		if !strings.Contains(f, want) {
 			t.Errorf("formula lacks %q:\n%s", want, f)

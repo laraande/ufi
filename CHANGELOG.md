@@ -55,8 +55,14 @@ The first release.
   for Debian, Ubuntu and Raspberry Pi OS, and a Homebrew formula
   (`brew install laraande/tap/ufi`), built by a release workflow on each
   version tag.
-- A Claude Code skill (`make skill`), CLI reference docs in `docs/cli`, and
-  CI on Linux and macOS.
+- An agent skill built into the binary (Agent Skills format): `ufi skill`
+  prints it and `ufi skill install` installs it for Claude Code (default),
+  Codex, the vendor-neutral `~/.agents/skills`, or any `--dir`, always
+  matching the installed version (`--dry-run` shows what would change); `ufi config` shows when
+  the installed copy is outdated. Install and uninstall only ever touch
+  ufi's own skill; the README and Homebrew caveats say to run
+  `ufi skill uninstall` before uninstalling ufi. Plus CLI reference docs
+  in `docs/cli`, and CI on Linux and macOS.
 - MIT license. ufi is not affiliated with Ubiquiti.
 
 [Unreleased]: https://github.com/laraande/ufi/compare/v0.1.0...HEAD

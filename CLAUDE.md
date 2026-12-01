@@ -123,9 +123,13 @@ understand how the network is set up.
 - `internal/unifitest`: TLS httptest server that serves `testdata/` with real
   paging, plus synthetic data and error injection
 - `internal/tools/gendocs`: writes `docs/cli/` from the cobra tree
-- `skills/ufi/SKILL.md`: Claude Code skill for using ufi (`make skill` links
-  it into `~/.claude/skills`). `allowed-tools` must stay `Bash(ufi *)`, never
-  the secrets tool itself.
+- `skills/ufi/SKILL.md`: Claude Code skill for using ufi, embedded into the
+  binary by `skills/embed.go`; `ufi skill [install|uninstall] [--agent
+  claude|codex|agents|all] [--dir]` prints and installs it (users), `make
+  skill` symlinks it (development). Claude Code is the default, but the skill
+  and docs stay agent-neutral (Agent Skills format); `allowed-tools` is a
+  Claude Code extension other agents may ignore.
+  `allowed-tools` must stay `Bash(ufi *)`, never the secrets tool itself.
 
 ## CLI conventions (Claude Code will use this tool too)
 - Human-readable tables by default; every command takes `--json`: the API's
@@ -133,8 +137,12 @@ understand how the network is set up.
   network-usage, ports, resources, config and version; show, api and
   internal-api always print JSON.
 - Useful `--help` text on every command, with examples.
-- Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network or
-  configuration error, 130 interrupted.
+- Exit codes: 0 ok, 1 usage error, 2 API, auth, TLS, network,
+  configuration or local file error, 130 interrupted.
+- `ufi skill install/uninstall` are ufi's only writes (local files). They
+  only replace or remove a SKILL.md declaring `name: ufi` (never a foreign
+  file or a symlink that isn't the ufi skill), check before changing
+  anything, and the skill tells Claude never to run them.
 - `--host` needs a pin or CA file (never system CAs alone), so it can't
   send the API key to an arbitrary host. The skill tells Claude never to
   pass it.
