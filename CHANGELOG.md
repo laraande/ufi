@@ -47,8 +47,8 @@ The first release.
   for and tested with; `config --check` notes an untested console version.
 - `--debug` / `UFI_DEBUG=1` to log requests and the console's version,
   never the key.
-- Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network or
-  configuration) and 130 (interrupted).
+- Exit codes 0 (ok), 1 (usage), 2 (API, auth, TLS, network,
+  configuration or local file) and 130 (interrupted).
 - Shell completion for bash, zsh and fish.
 - Prebuilt binaries for macOS on Apple Silicon and Linux (amd64 and arm64),
   `.deb` packages
